@@ -1,0 +1,4 @@
+# Keep internal sales playbook, templates, and KPI tracker local-only (do not publish to public GitHub Pages repo)
+docs/
+.DS_Store
+Thumbs.db

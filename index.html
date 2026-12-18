@@ -1,0 +1,2804 @@
+<!DOCTYPE html>
+<html lang="ja" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpsCraft Studio | 日英対応・業務自動化＆AI実装スタジオ</title>
+  <meta name="description" content="OpsCraft Studio — Google Workspace (GAS)×AI業務自動化、およびインバウンド対応・日英バイリンガル予約LP＋AI店長の実装スタジオ。表のお客様画面から裏の管理者・安全設計まで一気通貫で構築。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;600;700;800&family=Shippori+Mincho:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
+            serif: ['"Shippori Mincho"', 'serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef6ff',
+              100: '#d8eaff',
+              500: '#2563eb',
+              600: '#1d4ed8',
+              700: '#1e40af',
+              900: '#0f172a',
+            },
+            washi: '#FAF8F4',
+            matcha: {
+              50: '#F2F6F3',
+              100: '#E1ECE4',
+              600: '#3B6050',
+              700: '#2D4A3E',
+              800: '#21372E',
+              900: '#16261F',
+            },
+            charcoal: '#1C1F1D',
+            kincha: '#B89352',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .font-mincho {
+      font-family: 'Shippori Mincho', serif;
+    }
+
+    /* ==============================
+       Modern Web Guidance: Native Dialog
+       ============================== */
+    dialog:modal {
+      overscroll-behavior: contain;
+    }
+    dialog::backdrop {
+      overflow: hidden;
+      overscroll-behavior: contain;
+      background: rgba(15, 23, 42, 0.62);
+      backdrop-filter: blur(4px);
+    }
+    dialog.store-dialog {
+      opacity: 0;
+      transform: translateY(10px) scale(0.98);
+      transition:
+        opacity 0.22s ease-out,
+        transform 0.22s ease-out,
+        display 0.22s ease-out,
+        overlay 0.22s ease-out;
+      transition-behavior: allow-discrete;
+    }
+    dialog.store-dialog[open] {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    @starting-style {
+      dialog.store-dialog[open] {
+        opacity: 0;
+        transform: translateY(10px) scale(0.98);
+      }
+    }
+
+    /* ==============================
+       Modern Web Guidance: Responsive Table
+       ============================== */
+    .table-wrapper {
+      overflow: auto;
+      max-inline-size: 100%;
+      max-block-size: 360px;
+      container-type: inline-size;
+    }
+    .ledger-table {
+      border-collapse: separate;
+      border-spacing: 0;
+      width: 100%;
+      --col-2: "連絡先 / エリア";
+      --col-3: "種別";
+      --col-4: "緊急度";
+      --col-5: "担当";
+      --col-6: "予算感";
+      --col-7: "AI要約";
+      --col-8: "状態";
+    }
+    .ledger-table thead {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 2;
+    }
+    .ledger-table tbody th {
+      position: sticky;
+      inset-inline-start: 0;
+      z-index: 1;
+      background: #ffffff;
+      text-align: left;
+    }
+    .ledger-table tbody tr.row-new th {
+      background: #ecfdf5;
+    }
+    @container (width < 580px) {
+      .ledger-table,
+      .ledger-table thead,
+      .ledger-table tbody,
+      .ledger-table tr,
+      .ledger-table th,
+      .ledger-table td {
+        display: block;
+      }
+      .ledger-table thead {
+        display: none;
+      }
+      .ledger-table tbody tr {
+        margin-block-end: 0.75rem;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.75rem;
+        overflow: hidden;
+        background: #ffffff;
+      }
+      .ledger-table tbody th {
+        position: static;
+        background: #f1f5f9;
+        border-bottom: 1px solid #e2e8f0;
+        padding: 0.6rem 0.75rem;
+      }
+      .ledger-table tbody td {
+        padding: 0.45rem 0.75rem;
+        border-bottom: 1px solid #f1f5f9;
+      }
+      .ledger-table tbody td:last-child {
+        border-bottom: 0;
+      }
+      .ledger-table td:nth-child(2)::before { content: var(--col-2) ": "; font-weight: 700; color: #64748b; }
+      .ledger-table td:nth-child(3)::before { content: var(--col-3) ": "; font-weight: 700; color: #64748b; }
+      .ledger-table td:nth-child(4)::before { content: var(--col-4) ": "; font-weight: 700; color: #64748b; }
+      .ledger-table td:nth-child(5)::before { content: var(--col-5) ": "; font-weight: 700; color: #64748b; }
+      .ledger-table td:nth-child(6)::before { content: var(--col-6) ": "; font-weight: 700; color: #64748b; }
+      .ledger-table td:nth-child(7)::before { content: var(--col-7) ": "; font-weight: 700; color: #64748b; }
+      .ledger-table td:nth-child(8)::before { content: var(--col-8) ": "; font-weight: 700; color: #64748b; }
+    }
+
+    /* ==============================
+       Modern Web Guidance: Compositor Motion (Opt-in)
+       ============================== */
+    .ken-burns-img {
+      transform: scale(1.03);
+      transform-origin: center center;
+      will-change: transform;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .ken-burns-img.is-playing {
+        animation: kenBurnsZoom 14s ease-in-out infinite alternate;
+      }
+      .row-new-anim {
+        animation: rowFadeSlide 0.55s ease-out forwards;
+      }
+      .sync-flash {
+        animation: syncPulse 1.4s ease-out;
+      }
+      .svg-pulse-line.is-active {
+        stroke-dasharray: 8 10;
+        animation: flowDash 0.85s linear infinite;
+      }
+      .typing-dot {
+        animation: typingBlink 1.2s infinite both;
+      }
+      .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+      .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+    }
+
+    @keyframes kenBurnsZoom {
+      0% { transform: scale(1.02) translate3d(0, 0, 0); }
+      100% { transform: scale(1.11) translate3d(-1.5%, -1%, 0); }
+    }
+    @keyframes rowFadeSlide {
+      0% { opacity: 0; transform: translateY(-6px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes syncPulse {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); transform: scale(1); }
+      40% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.2); transform: scale(1.015); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); transform: scale(1); }
+    }
+    @keyframes flowDash {
+      to { stroke-dashoffset: -36; }
+    }
+    @keyframes typingBlink {
+      0%, 80%, 100% { opacity: 0.25; transform: translateY(0); }
+      40% { opacity: 1; transform: translateY(-2px); }
+    }
+
+    /* CSS 3D Perspective Switch for Demo 2 Front <-> Back */
+    .perspective-shell {
+      perspective: 1400px;
+    }
+    .view-panel-transition {
+      transition: opacity 0.28s ease, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-origin: center top;
+    }
+    .view-entering {
+      opacity: 0;
+      transform: rotateX(-3deg) translateY(8px);
+    }
+
+    @keyframes formFlash {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(45, 74, 62, 0); }
+      35%, 70% { box-shadow: 0 0 0 4px rgba(45, 74, 62, 0.35); }
+    }
+    .animate-form-flash {
+      animation: formFlash 1.4s ease-in-out;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-blue-100 selection:text-blue-900">
+
+  <!-- Sticky Header -->
+  <header class="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
+    <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
+      <a href="#" class="group flex items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-white shadow-sm transition group-hover:bg-blue-600">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        </div>
+        <div>
+          <div class="text-base font-extrabold tracking-tight text-slate-900">OpsCraft Studio</div>
+          <div class="text-[11px] font-medium text-slate-500" data-i18n="header.subtitle">日英対応・業務自動化＆AI実装スタジオ</div>
+        </div>
+      </a>
+
+      <nav class="hidden items-center gap-6 text-sm font-medium text-slate-600 md:flex">
+        <a href="#demo-ops" class="transition hover:text-blue-600" data-i18n="nav.demo1">デモ① 業務自動化</a>
+        <a href="#demo-inbound" class="transition hover:text-blue-600" data-i18n="nav.demo2">デモ② 日英LP＋AI店長</a>
+        <a href="#pricing" class="transition hover:text-blue-600" data-i18n="nav.pricing">料金プラン</a>
+        <a href="#contact" class="transition hover:text-blue-600" data-i18n="nav.contact">ご依頼の流れ</a>
+      </nav>
+
+      <div class="flex items-center gap-2.5">
+        <button id="global-lang-toggle" type="button" onclick="toggleGlobalLang()" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm transition hover:border-slate-400 hover:bg-slate-50">
+          <span id="global-lang-jp" class="text-blue-600">JP</span>
+          <span class="text-slate-300">/</span>
+          <span id="global-lang-en" class="text-slate-400">EN</span>
+        </button>
+        <a href="#contact" class="hidden rounded-lg bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-600 sm:inline-flex" data-i18n="nav.cta">相談・依頼方法</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="relative overflow-hidden border-b border-slate-200 bg-gradient-to-b from-slate-50 via-white to-slate-50 py-14 sm:py-20">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6">
+      <div class="mx-auto max-w-3xl text-center">
+        <div class="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1 text-xs font-semibold text-emerald-800 shadow-sm">
+          <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+          <span data-i18n="hero.badge">業務設計から実装まで一気通貫｜最短3営業日で稼働・固定サーバー代0円構成</span>
+        </div>
+
+        <h1 class="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-5xl sm:leading-[1.18]" data-i18n="hero.title">
+          現場帰りの「メール転記・返信」も、英語の予約対応も。<br class="hidden sm:inline" />今お使いのGoogle環境のまま、最短3日で半自動化する。
+        </h1>
+        <p class="mt-5 text-base leading-relaxed text-slate-600 sm:text-lg" data-i18n="hero.desc">
+          普段お使いのGmailとGoogleスプレッドシートはそのままに、問い合わせ整理・台帳記入・返信下書きの自動化から、訪日客向けの日英予約ページ＋24時間AI接客までを短納期で実装。高額な新ツールや月額サーバー費は不要です。
+        </p>
+
+        <!-- Two-Persona Fast Jump Buttons -->
+        <div class="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-4">
+          <a href="#demo-ops" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3.5 text-sm font-bold text-white shadow-md shadow-blue-600/20 transition hover:bg-blue-700 sm:w-auto">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            <span data-i18n="hero.cta1">中小企業・バックオフィス自動化を見る ↓</span>
+          </a>
+          <a href="#demo-inbound" class="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-6 py-3.5 text-sm font-bold text-slate-800 shadow-sm transition hover:border-matcha-700 hover:bg-matcha-50 sm:w-auto">
+            <svg class="h-4 w-4 text-matcha-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129" />
+            </svg>
+            <span data-i18n="hero.cta2">飲食店・インバウンド接客自動化を見る ↓</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Localized 4-Card Trust Strip -->
+      <div class="mx-auto mt-12 grid max-w-4xl grid-cols-2 gap-3 sm:grid-cols-4">
+        <div class="rounded-xl border border-slate-200 bg-white p-3.5 text-center shadow-sm">
+          <div class="text-xs font-extrabold text-blue-600" data-i18n="trust.1k">固定サーバー代 0円</div>
+          <div class="mt-0.5 text-xs font-semibold text-slate-800" data-i18n="trust.1">API実費のみ月数百円〜</div>
+        </div>
+        <div class="rounded-xl border border-slate-200 bg-white p-3.5 text-center shadow-sm">
+          <div class="text-xs font-extrabold text-blue-600" data-i18n="trust.2k">今のGoogle表・Gmail直結</div>
+          <div class="mt-0.5 text-xs font-semibold text-slate-800" data-i18n="trust.2">新ツールの暗記不要</div>
+        </div>
+        <div class="rounded-xl border border-slate-200 bg-white p-3.5 text-center shadow-sm">
+          <div class="text-xs font-extrabold text-blue-600" data-i18n="trust.3k">日本語・英語 どちらも対応</div>
+          <div class="mt-0.5 text-xs font-semibold text-slate-800" data-i18n="trust.3">訪日客・海外取引も可</div>
+        </div>
+        <div class="rounded-xl border border-slate-200 bg-white p-3.5 text-center shadow-sm">
+          <div class="text-xs font-extrabold text-blue-600" data-i18n="trust.4k">納品後7日間 無料フォロー</div>
+          <div class="mt-0.5 text-xs font-semibold text-slate-800" data-i18n="trust.4">2分操作動画マニュアル付</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DEMO 1: B2B AI Inquiry Triage & Admin Cockpit -->
+  <section id="demo-ops" class="scroll-mt-20 py-14 sm:py-20">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6">
+      <div class="mb-6 flex flex-col justify-between gap-4 md:flex-row md:items-end">
+        <div>
+          <span class="inline-flex items-center rounded-md bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-700 ring-1 ring-inset ring-blue-700/10" data-i18n="demo1.tag">DEMO 01｜バックオフィス業務自動化 × AI安全設計</span>
+          <h2 class="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl" data-i18n="demo1.title">問い合わせ自動仕分け・台帳記帳 ＋ 誤送信ゼロの管理者コックピット</h2>
+          <p class="mt-2 max-w-2xl text-sm text-slate-600" data-i18n="demo1.subtitle">
+            想定モデル：地域工務店（株式会社みらいリフォーム）＆ 海外B2B見積。長文メールから顧客名・電話・エリア・予算を自動抽出し、台帳記入と返信下書きまで自動化。「AIが勝手に誤送信しない承認フロー」や「1分で変えられる管理ルール」も裏側タブで確認できます。
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-900">
+          <svg class="h-4 w-4 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span data-i18n="demo1.roi">手作業 18分 → 自動化 12秒｜月60件で約18時間削減</span>
+        </div>
+      </div>
+
+      <!-- SVG Data-Flow Pulse Visualization -->
+      <div class="mb-6 rounded-2xl border border-slate-200 bg-white px-4 py-3.5 shadow-sm">
+        <div class="mb-2 flex items-center justify-between text-[11px] font-bold text-slate-500">
+          <span data-i18n="demo1.flowLabel">データ連携イメージ（本番ではメール受信と同時に裏側で自動稼働）</span>
+          <span id="demo1-flow-badge" class="rounded-full bg-slate-100 px-2.5 py-0.5 text-slate-600" data-i18n="demo1.pipeReady">待機中</span>
+        </div>
+        <div class="grid grid-cols-1 items-center gap-2 sm:grid-cols-7">
+          <div id="flow-node-1" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-center text-xs font-bold text-slate-700 transition" data-i18n="demo1.node1">1. 受信メール/Form</div>
+          <div class="hidden justify-center sm:flex">
+            <svg class="h-5 w-full" viewBox="0 0 60 20" fill="none">
+              <path id="flow-line-1" class="svg-pulse-line text-slate-300 transition-colors" d="M2 10 H54" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+              <path d="M50 5 L56 10 L50 15" stroke="currentColor" class="text-slate-400" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+          <div id="flow-node-2" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-center text-xs font-bold text-slate-700 transition" data-i18n="demo1.node2">2. AI要約・緊急度判定</div>
+          <div class="hidden justify-center sm:flex">
+            <svg class="h-5 w-full" viewBox="0 0 60 20" fill="none">
+              <path id="flow-line-2" class="svg-pulse-line text-slate-300 transition-colors" d="M2 10 H54" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+              <path d="M50 5 L56 10 L50 15" stroke="currentColor" class="text-slate-400" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+          <div id="flow-node-3" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-center text-xs font-bold text-slate-700 transition" data-i18n="demo1.node3">3. 台帳自動記録</div>
+          <div class="hidden justify-center sm:flex">
+            <svg class="h-5 w-full" viewBox="0 0 60 20" fill="none">
+              <path id="flow-line-3" class="svg-pulse-line text-slate-300 transition-colors" d="M2 10 H54" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+              <path d="M50 5 L56 10 L50 15" stroke="currentColor" class="text-slate-400" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+          <div id="flow-node-4" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-center text-xs font-bold text-slate-700 transition" data-i18n="demo1.node4">4. 下書き＆LINE通知</div>
+        </div>
+      </div>
+
+      <!-- Demo 1 Interactive Workspace -->
+      <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg">
+        <!-- Top Preset Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-4 py-3 sm:px-6">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500" data-i18n="demo1.presetLabel">入力テスト：</span>
+            <button id="preset-jp-btn" type="button" onclick="loadDemo1Preset('jp')" class="rounded-lg border border-blue-600 bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700" data-i18n="demo1.presetJp">
+              ① リフォーム水漏れ緊急（日本語）
+            </button>
+            <button id="preset-en-btn" type="button" onclick="loadDemo1Preset('en')" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-100" data-i18n="demo1.presetEn">
+              ② 海外B2B見積依頼（英語）
+            </button>
+            <button id="preset-ambig-btn" type="button" onclick="loadDemo1Preset('ambig')" class="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900 shadow-sm transition hover:bg-amber-100" data-i18n="demo1.presetAmbig">
+              ③ 情報不足テスト（安全保留ガード）
+            </button>
+          </div>
+          <div class="text-[11px] font-medium text-slate-500" data-i18n="demo1.editHint">※テキスト内の名前・予算・住所などを自由に編集して挙動を確認できます</div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12">
+          <!-- Left Pane: Input & 4-Step Work List -->
+          <div class="border-b border-slate-200 p-4 sm:p-5 lg:col-span-4 lg:border-b-0 lg:border-r">
+            <label for="demo1-input" class="block text-xs font-bold uppercase tracking-wider text-slate-600" data-i18n="demo1.inputTitle">受信メール / フォーム問い合わせ原文</label>
+            <textarea id="demo1-input" rows="9" class="mt-2 w-full rounded-xl border border-slate-300 bg-slate-50/70 p-3 text-xs leading-relaxed text-slate-800 shadow-inner focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"></textarea>
+
+            <button id="demo1-run-btn" type="button" onclick="runDemo1Pipeline()" class="mt-3.5 flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-xs font-bold text-white shadow-md transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm">
+              <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span id="demo1-run-text" data-i18n="demo1.runBtn">メール受信時の自動処理を再現してみる</span>
+            </button>
+            <p class="mt-1.5 text-center text-[11px] text-slate-500" data-i18n="demo1.runSubNote">※本番ではメール受信と同時に裏で全自動実行されます</p>
+
+            <!-- 4-Step Work List -->
+            <div class="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <div class="mb-2 flex items-center justify-between text-xs font-bold text-slate-700">
+                <span data-i18n="demo1.pipeTitle">裏側で自動で行われる4つの仕事</span>
+                <span id="demo1-pipe-status" class="text-slate-500" data-i18n="demo1.pipeReady">待機中</span>
+              </div>
+              <div class="space-y-1.5 text-xs">
+                <div id="pipe-step-1" class="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-slate-500 transition">
+                  <span data-i18n="demo1.step1">1. 内容と緊急度を判定</span>
+                  <span class="pipe-badge font-mono text-[11px]">—</span>
+                </div>
+                <div id="pipe-step-2" class="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-slate-500 transition">
+                  <span data-i18n="demo1.step2">2. 名前・電話・エリア・予算を自動抽出</span>
+                  <span class="pipe-badge font-mono text-[11px]">—</span>
+                </div>
+                <div id="pipe-step-3" class="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-slate-500 transition">
+                  <span data-i18n="demo1.step3">3. スプレッドシート台帳へ記帳</span>
+                  <span class="pipe-badge font-mono text-[11px]">—</span>
+                </div>
+                <div id="pipe-step-4" class="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-slate-500 transition">
+                  <span data-i18n="demo1.step4">4. 下書き保存＆LINE/Slack通知</span>
+                  <span class="pipe-badge font-mono text-[11px]">—</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Pane: 4 KPIs + Front Ledger <-> Back Admin Cockpit -->
+          <div class="flex flex-col p-4 sm:p-5 lg:col-span-8">
+            <!-- 4-KPI Summary Bar -->
+            <div class="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                <div class="text-[10px] font-bold text-slate-500" data-i18n="demo1.kpi1Label">今月の削減時間</div>
+                <div id="demo1-kpi-hours" class="text-sm font-extrabold text-slate-900">12.6h</div>
+              </div>
+              <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                <div class="text-[10px] font-bold text-slate-500" data-i18n="demo1.kpi2Label">見込案件総額</div>
+                <div id="demo1-kpi-value" class="text-sm font-extrabold text-blue-700">約385万円</div>
+              </div>
+              <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2">
+                <div class="text-[10px] font-bold text-emerald-700" data-i18n="demo1.kpi3Label">24h未返信アラート</div>
+                <div id="demo1-kpi-overdue" class="text-sm font-extrabold text-emerald-800">0件</div>
+              </div>
+              <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                <div class="text-[10px] font-bold text-slate-500" data-i18n="demo1.kpi4Label">今月のAI実費（上限済）</div>
+                <div id="demo1-kpi-spend" class="text-sm font-extrabold text-slate-900">約¥180</div>
+              </div>
+            </div>
+
+            <!-- Single-Row Tab Header -->
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+              <div class="flex flex-nowrap items-center gap-1.5">
+                <button id="demo1-tab-sheet" type="button" onclick="switchDemo1Tab('sheet')" class="whitespace-nowrap rounded-lg bg-slate-900 px-3 py-2 text-xs font-bold text-white transition" data-i18n="demo1.tab1">
+                  📋 自動仕分け台帳（表）
+                </button>
+                <button id="demo1-tab-admin" type="button" onclick="switchDemo1Tab('admin')" class="whitespace-nowrap rounded-lg bg-slate-100 px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-slate-200" data-i18n="demo1.tab2">
+                  🛡️ 管理者コックピット（裏・安全＆設定）
+                </button>
+              </div>
+              <button id="demo1-csv-btn" type="button" onclick="downloadDemo1Csv()" class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100">
+                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                <span data-i18n="demo1.csvBtn">Excel用データ出力（CSV）</span>
+              </button>
+            </div>
+
+            <!-- Tab 1: Front Responsive Google Sheets Ledger -->
+            <div id="demo1-panel-sheet" class="mt-4 flex-1">
+              <div class="mb-2 flex items-center justify-between text-xs text-slate-500">
+                <div class="flex items-center gap-2">
+                  <span class="inline-block h-2.5 w-2.5 rounded-sm bg-emerald-600"></span>
+                  <span id="demo1-sheet-caption" class="font-semibold text-slate-700" data-i18n="demo1.sheetName">管理台帳：問い合わせ自動記録_2026</span>
+                </div>
+                <span id="demo1-row-count" class="font-mono text-[11px]">2 rows</span>
+              </div>
+              <div tabindex="0" role="region" aria-labelledby="demo1-sheet-caption" class="table-wrapper rounded-xl border border-slate-200">
+                <table id="demo1-ledger-table" class="ledger-table text-left text-xs">
+                  <thead class="bg-slate-100 font-bold text-slate-700">
+                    <tr>
+                      <th class="whitespace-nowrap border-b border-slate-200 px-3 py-2.5" data-i18n="demo1.colCustomer">顧客名</th>
+                      <th class="whitespace-nowrap border-b border-slate-200 px-3 py-2.5" data-i18n="demo1.colContact">連絡先 / エリア</th>
+                      <th class="whitespace-nowrap border-b border-slate-200 px-3 py-2.5" data-i18n="demo1.colCat">種別</th>
+                      <th class="whitespace-nowrap border-b border-slate-200 px-3 py-2.5" data-i18n="demo1.colPri">緊急度</th>
+                      <th class="whitespace-nowrap border-b border-slate-200 px-3 py-2.5" data-i18n="demo1.colOwner">担当</th>
+                      <th class="whitespace-nowrap border-b border-slate-200 px-3 py-2.5" data-i18n="demo1.colBudget">予算感</th>
+                      <th class="min-w-[170px] border-b border-slate-200 px-3 py-2.5" data-i18n="demo1.colSummary">AI要約</th>
+                      <th class="whitespace-nowrap border-b border-slate-200 px-3 py-2.5" data-i18n="demo1.colStatus">状態</th>
+                    </tr>
+                  </thead>
+                  <tbody id="demo1-sheet-body" class="divide-y divide-slate-200 bg-white"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Tab 2: Back Admin Cockpit (Safety, Approval, Cost Cap & Staff Config) -->
+            <div id="demo1-panel-admin" class="mt-4 hidden flex-1 space-y-4">
+              <!-- Ops Health & Cost Cap Status Bar -->
+              <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-[11px] font-semibold text-emerald-950">
+                <div class="flex items-center gap-2">
+                  <span class="h-2 w-2 rounded-full bg-emerald-600"></span>
+                  <span data-i18n="demo1.opsStatus">Status: 200 OK（1分前確認）｜処理 1.4s｜1件推定API費 ¥0.38（$0.0008）</span>
+                </div>
+                <span class="rounded bg-white/80 px-2 py-0.5 text-[10px] font-bold text-emerald-800" data-i18n="demo1.opsFallback">月間上限ストッパー済｜障害時は原文をGmail保持＆社長へ即通知</span>
+              </div>
+
+              <!-- Human-in-the-Loop Approval Card + LINE/Slack Bubble -->
+              <div class="grid grid-cols-1 gap-4 xl:grid-cols-12">
+                <!-- Left: Draft & Rationale -->
+                <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 xl:col-span-7">
+                  <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+                    <div class="flex items-center gap-2">
+                      <span id="demo1-approval-badge" class="rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-900">人間承認待ち（誤送信ゼロ）</span>
+                      <span class="text-[11px] font-bold text-slate-600" id="demo1-draft-subject"></span>
+                    </div>
+                    <button id="demo1-copy-btn" type="button" onclick="copyDemo1Draft()" class="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 transition hover:bg-slate-100">
+                      <span id="demo1-copy-text" data-i18n="demo1.copyBtn">返信案をコピー</span>
+                    </button>
+                  </div>
+
+                  <!-- AI Rationale Chips -->
+                  <div class="mt-2.5 flex flex-wrap items-center gap-1.5 text-[10px]">
+                    <span class="font-bold text-slate-500" data-i18n="demo1.rationaleLabel">AI判定根拠：</span>
+                    <div id="demo1-rationale-chips" class="flex flex-wrap gap-1"></div>
+                  </div>
+
+                  <div id="demo1-draft-body" class="mt-2.5 whitespace-pre-wrap rounded-lg border border-slate-200 bg-white p-3 text-xs leading-relaxed text-slate-700"></div>
+
+                  <div class="mt-2.5 flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="triggerDemo1ApprovalAction('gmail')" class="rounded-lg bg-blue-600 px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-blue-700" data-i18n="demo1.btnGmail">Gmail下書きで確認・送信（人間承認）</button>
+                    <button type="button" onclick="triggerDemo1ApprovalAction('line')" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[11px] font-bold text-slate-700 transition hover:bg-slate-100" data-i18n="demo1.btnForward">担当へ通知転送</button>
+                    <span id="demo1-action-feedback" class="text-[11px] font-bold text-emerald-700"></span>
+                  </div>
+                </div>
+
+                <!-- Right: Realistic LINE Talk / Slack Card -->
+                <div class="rounded-xl border border-slate-200 bg-white p-3.5 xl:col-span-5">
+                  <div class="mb-2 flex items-center justify-between">
+                    <span class="text-xs font-bold text-slate-800" id="demo1-notify-header">現場スタッフ向け LINE通知イメージ</span>
+                    <span class="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">LIVE</span>
+                  </div>
+                  <div id="demo1-notify-bubble" class="rounded-xl bg-[#8CABD9]/35 p-3 text-xs">
+                    <!-- Populated via JS as LINE Talk (JP) or Slack Card (EN) -->
+                  </div>
+                </div>
+              </div>
+
+              <!-- 1-Minute Staff Sheet Config Panel -->
+              <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-xs font-bold text-slate-800" data-i18n="demo1.cfgTitle">事務員でも1分で直せる「管理シート設定」（変更して再実行すると即反映）</span>
+                  <span class="text-[10px] font-semibold text-blue-700" data-i18n="demo1.cfgHint">プログラム修正不要・セル編集イメージ</span>
+                </div>
+                <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                  <div>
+                    <label for="cfg-keywords" class="block text-[10px] font-bold text-slate-500" data-i18n="demo1.cfgKwLabel">緊急A判定キーワード（カンマ区切り）</label>
+                    <input id="cfg-keywords" type="text" value="水漏れ, 床が浮, 今週中, 緊急, 至急, urgent, asap" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:border-blue-500 focus:outline-none" />
+                  </div>
+                  <div>
+                    <label for="cfg-assignee" class="block text-[10px] font-bold text-slate-500" data-i18n="demo1.cfgOwnerLabel">水回り/主力 担当割当</label>
+                    <input id="cfg-assignee" type="text" value="佐藤（施工管理）" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:border-blue-500 focus:outline-none" />
+                  </div>
+                  <div>
+                    <label for="cfg-tone" class="block text-[10px] font-bold text-slate-500" data-i18n="demo1.cfgToneLabel">返信下書きトーン</label>
+                    <select id="cfg-tone" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:border-blue-500 focus:outline-none">
+                      <option value="standard" data-i18n="demo1.cfgToneStd">丁寧・安心（標準）</option>
+                      <option value="fast" data-i18n="demo1.cfgToneFast">即応・お電話優先</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Security Architecture Note -->
+            <div class="mt-4 flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-[11px] leading-relaxed text-slate-600">
+              <svg class="mt-0.5 h-4 w-4 shrink-0 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+              </svg>
+              <span data-i18n="demo1.securityNote">
+                【安全仕様】本画面はお試し用の模擬動作です。本番納品時は外部にデータを残さず、御社専用のGoogle環境内で安全に稼働します（AI利用実費も月数百円目安・上限設定可）。
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DEMO 2: Bilingual Store LP + Owner Admin Live Two-Way Sync -->
+  <section id="demo-inbound" class="scroll-mt-20 border-t border-slate-200 bg-slate-100/70 py-14 sm:py-20">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6">
+      <div class="mb-6 flex flex-col justify-between gap-4 md:flex-row md:items-end">
+        <div>
+          <span class="inline-flex items-center rounded-md bg-matcha-100 px-2.5 py-1 text-xs font-bold text-matcha-800 ring-1 ring-inset ring-matcha-700/20" data-i18n="demo2.tag">DEMO 02｜インバウンド店舗 日英LP ＋ 表⇄裏リアルタイム連動</span>
+          <h2 class="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl" data-i18n="demo2.title">日英予約LP ＋ AI店長コンシェルジュ ＆ 店主管理シート</h2>
+          <p class="mt-2 max-w-2xl text-sm text-slate-600" data-i18n="demo2.subtitle">
+            想定モデル：京都和モダン茶寮「KOTO MATCHA &amp; DINING」。上部の切替タブで「表（お客様画面）」と「裏（店主・スタッフ管理画面）」を行き来できます。裏側で価格・完売・19時満席を変更すると、表のLPとAI店長の回答まで即連動します。
+          </p>
+        </div>
+      </div>
+
+      <!-- Browser Mockup Shell with Perspective Switch -->
+      <div class="perspective-shell overflow-hidden rounded-2xl border border-slate-300 bg-washi shadow-xl">
+        <!-- Browser Chrome + Prominent Guest <-> Admin Switcher -->
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-200/85 px-4 py-2.5">
+          <div class="flex items-center gap-3">
+            <div class="hidden items-center gap-1.5 sm:flex">
+              <span class="h-3 w-3 rounded-full bg-rose-400"></span>
+              <span class="h-3 w-3 rounded-full bg-amber-400"></span>
+              <span class="h-3 w-3 rounded-full bg-emerald-400"></span>
+            </div>
+            <div class="rounded-md bg-white/90 px-3 py-1 text-[11px] font-medium text-slate-500 shadow-inner">
+              https://koto-matcha-dining.example.jp/
+            </div>
+          </div>
+
+          <!-- Front <-> Back View Switcher -->
+          <div class="flex items-center gap-1 rounded-xl bg-slate-300/70 p-1">
+            <button id="demo2-view-guest-btn" type="button" onclick="switchDemo2View('guest')" class="rounded-lg bg-white px-3 py-1.5 text-xs font-extrabold text-matcha-900 shadow-sm transition" data-i18n="demo2.viewGuest">
+              👤 お客様画面（表LP）
+            </button>
+            <button id="demo2-view-admin-btn" type="button" onclick="switchDemo2View('admin')" class="rounded-lg px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:bg-white/60" data-i18n="demo2.viewAdmin">
+              ⚙️ 店主管理画面（裏シート＆LINE）
+            </button>
+          </div>
+        </div>
+
+        <!-- VIEW A: GUEST LP VIEW -->
+        <div id="demo2-guest-view" class="view-panel-transition">
+          <!-- Store LP Inner Header -->
+          <div class="border-b border-stone-200 bg-washi/95 px-5 py-3.5 sm:px-8">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5">
+                <div class="flex h-8 w-8 items-center justify-center rounded-full bg-matcha-700 font-mincho text-sm font-bold text-washi">古</div>
+                <div>
+                  <div class="font-mincho text-base font-bold tracking-wide text-charcoal">KOTO MATCHA &amp; DINING</div>
+                  <div id="store-subbrand" class="text-[11px] text-stone-500">Kyoto Higashiyama｜抹茶体験・和モダン茶寮</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-3">
+                <button id="store-lang-toggle" type="button" onclick="toggleStoreLang()" class="inline-flex items-center gap-1.5 rounded-full border border-matcha-700/30 bg-white px-3.5 py-1.5 text-xs font-bold text-matcha-800 shadow-sm transition hover:bg-matcha-50">
+                  <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129" />
+                  </svg>
+                  <span id="store-lang-label">JP / EN 切替中：日本語</span>
+                </button>
+                <a href="#store-reserve-box" id="store-nav-reserve" class="rounded-full bg-matcha-700 px-4 py-1.5 text-xs font-bold text-white transition hover:bg-matcha-800">空席確認・予約</a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Cinematic Hero with AI Visual + Ken Burns + Pause Control -->
+          <div class="relative overflow-hidden bg-charcoal px-6 py-10 text-washi sm:px-10 sm:py-14">
+            <img id="koto-hero-img" src="assets/koto-hero.webp" alt="KOTO MATCHA &amp; DINING Kyoto tea sanctuary interior with freshly whisked Uji matcha" width="1344" height="756" loading="lazy" class="ken-burns-img is-playing pointer-events-none absolute inset-0 h-full w-full object-cover opacity-55" />
+            <div class="pointer-events-none absolute inset-0 bg-gradient-to-r from-charcoal/90 via-matcha-900/70 to-charcoal/65"></div>
+
+            <!-- Accessible Pause/Play Button (WCAG 2.2.2, no aria-pressed) -->
+            <button id="hero-motion-toggle" type="button" onclick="toggleHeroMotion()" class="absolute right-4 top-4 z-20 inline-flex items-center gap-1 rounded-full border border-white/25 bg-black/45 px-2.5 py-1 text-[10px] font-semibold text-white/90 backdrop-blur-sm transition hover:bg-black/70">
+              <span id="hero-motion-label">⏸ 背景モーション停止</span>
+            </button>
+
+            <div class="relative z-10 grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
+              <div class="lg:col-span-7">
+                <div id="store-hero-eyebrow" class="inline-block rounded-full border border-kincha/60 bg-black/35 px-3 py-1 text-[11px] font-semibold tracking-wider text-amber-200 backdrop-blur-sm">
+                  KYOTO PLANT-BASED SANCTUARY · BILINGUAL HOSPITALITY
+                </div>
+                <h3 id="store-hero-title" class="font-mincho mt-3 text-2xl font-bold leading-snug sm:text-4xl">
+                  一服の濃茶に、京都の静寂を。<br />完全植物性・アレルゲン明記の和モダン茶寮。
+                </h3>
+                <p id="store-hero-desc" class="mt-3 max-w-xl text-sm leading-relaxed text-stone-100">
+                  石臼挽きの宇治一番茶と京野菜の精進懐石を、日本語でも英語でも迷わずお楽しみいただけます。24時間AIコンシェルジュが空席確認からアレルギー相談まで即座にご案内します。
+                </p>
+                <div class="mt-5 flex flex-wrap gap-3 text-xs">
+                  <div class="rounded-lg bg-black/40 px-3 py-2 backdrop-blur-sm">
+                    <span id="store-hours-badge" class="font-semibold">営業時間：11:00 - 21:30（水曜定休）</span>
+                  </div>
+                  <div class="rounded-lg bg-black/40 px-3 py-2 backdrop-blur-sm">
+                    <span id="store-station-badge" class="font-semibold">祇園四条駅 徒歩4分</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Live Availability Card (Synced with Admin Sheet) -->
+              <div class="lg:col-span-5">
+                <div id="store-avail-card" class="rounded-2xl border border-white/20 bg-black/50 p-5 backdrop-blur-md transition">
+                  <div class="flex items-center justify-between border-b border-white/15 pb-3">
+                    <span class="font-mincho text-sm font-bold text-amber-200" id="store-card-title">本日のご案内状況</span>
+                    <span class="rounded-full bg-emerald-400/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-200" id="store-card-status">予約受付中</span>
+                  </div>
+                  <div class="mt-3 space-y-2 text-xs text-stone-100">
+                    <div class="flex justify-between">
+                      <span id="store-slot-1-label">ランチ御膳（11:30〜14:30）</span>
+                      <span class="font-bold text-emerald-300" id="store-slot-1-val">残席わずか</span>
+                    </div>
+                    <div class="flex justify-between">
+                      <span id="store-slot-2-label">茶道＆抹茶体験（15:00〜17:30）</span>
+                      <span class="font-bold text-emerald-300" id="store-slot-2-val">空きあり</span>
+                    </div>
+                    <div class="flex justify-between">
+                      <span id="store-slot-3-label">ディナーコース（19:00〜）</span>
+                      <span class="font-bold text-amber-200" id="store-slot-3-val">残2席 OK</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Store Content: 3 Photo Menu Cards + Reservation Form + AI Concierge -->
+          <div class="p-5 sm:p-8">
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h4 id="store-menu-heading" class="font-mincho text-lg font-bold text-charcoal sm:text-xl">看板メニュー・体験コース</h4>
+              <span id="store-menu-note" class="text-xs font-medium text-stone-500">税込・日英アレルゲン対応表完備</span>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+              <!-- Card 1 (Synced Price & Sold-Out State) -->
+              <div id="menu-card-1" class="relative overflow-hidden rounded-xl border border-stone-200 bg-white shadow-sm transition hover:border-matcha-600/40">
+                <div class="relative aspect-[4/3] overflow-hidden bg-stone-200">
+                  <img src="assets/menu-matcha.webp" alt="Stone-milled ceremonial Uji matcha and seasonal Kyoto wagashi" width="720" height="540" loading="lazy" class="h-full w-full object-cover transition duration-500 hover:scale-105" />
+                  <span id="menu-1-soldout-badge" class="hidden absolute right-2.5 top-2.5 rounded-full bg-rose-600 px-3 py-1 text-[11px] font-extrabold text-white shadow">本日完売 SOLD OUT</span>
+                </div>
+                <div class="p-4">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="rounded bg-matcha-50 px-2 py-0.5 text-[10px] font-bold text-matcha-800">EXPERIENCE</span>
+                    <span id="menu-1-price" class="text-sm font-extrabold text-matcha-800">¥3,800</span>
+                  </div>
+                  <h5 id="menu-1-title" class="font-mincho mt-2 text-base font-bold text-charcoal">石臼挽き濃茶＆季節の和菓子セット</h5>
+                  <p id="menu-1-desc" class="mt-1.5 text-xs leading-relaxed text-stone-600">宇治一番茶を店主が目の前で点てる45分の体験。英語解説カード付き。</p>
+                  <div class="mt-3 flex flex-wrap gap-1.5 text-[10px] font-bold">
+                    <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-700" data-badge="vegan">100% Plant-Based / Vegan</span>
+                    <span class="rounded-full bg-amber-50 px-2 py-0.5 text-amber-800" data-badge="allergen">Allergen Chart (JP/EN)</span>
+                    <span class="rounded-full bg-stone-100 px-2 py-0.5 text-stone-600">45 min</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Card 2 -->
+              <div class="overflow-hidden rounded-xl border border-stone-200 bg-white shadow-sm transition hover:border-matcha-600/40">
+                <div class="aspect-[4/3] overflow-hidden bg-stone-200">
+                  <img src="assets/menu-kaiseki.webp" alt="Kyoto seasonal vegetables and creamy yuba vegan kaiseki" width="720" height="540" loading="lazy" class="h-full w-full object-cover transition duration-500 hover:scale-105" />
+                </div>
+                <div class="p-4">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="rounded bg-matcha-50 px-2 py-0.5 text-[10px] font-bold text-matcha-800">DINING</span>
+                    <span class="text-sm font-extrabold text-matcha-800">¥5,500</span>
+                  </div>
+                  <h5 id="menu-2-title" class="font-mincho mt-2 text-base font-bold text-charcoal">京野菜と湯葉のヴィーガン懐石御膳</h5>
+                  <p id="menu-2-desc" class="mt-1.5 text-xs leading-relaxed text-stone-600">動物性だし不使用。ナッツフリー・グルテンフリー調整も承ります。</p>
+                  <div class="mt-3 flex flex-wrap gap-1.5 text-[10px] font-bold">
+                    <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-700" data-badge="vegan">100% Plant-Based / Vegan</span>
+                    <span class="rounded-full bg-amber-50 px-2 py-0.5 text-amber-800" data-badge="allergen">Allergen Chart (JP/EN)</span>
+                    <span class="rounded-full bg-stone-100 px-2 py-0.5 text-stone-600">75 min</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Card 3 -->
+              <div class="overflow-hidden rounded-xl border border-stone-200 bg-white shadow-sm transition hover:border-matcha-600/40">
+                <div class="aspect-[4/3] overflow-hidden bg-stone-200">
+                  <img src="assets/menu-gyokuro.webp" alt="Evening cold-brew gyokuro tea and seasonal plant-based otsumami" width="720" height="540" loading="lazy" class="h-full w-full object-cover transition duration-500 hover:scale-105" />
+                </div>
+                <div class="p-4">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="rounded bg-matcha-50 px-2 py-0.5 text-[10px] font-bold text-matcha-800">PAIRING</span>
+                    <span class="text-sm font-extrabold text-matcha-800">¥6,800</span>
+                  </div>
+                  <h5 id="menu-3-title" class="font-mincho mt-2 text-base font-bold text-charcoal">夜の玉露ペアリング・テイスティング</h5>
+                  <p id="menu-3-desc" class="mt-1.5 text-xs leading-relaxed text-stone-600">水出し玉露・ほうじ茶と旬の精進おつまみ5品の大人向けナイトコース。</p>
+                  <div class="mt-3 flex flex-wrap gap-1.5 text-[10px] font-bold">
+                    <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-700" data-badge="vegan">100% Plant-Based / Vegan</span>
+                    <span class="rounded-full bg-amber-50 px-2 py-0.5 text-amber-800" data-badge="allergen">Allergen Chart (JP/EN)</span>
+                    <span class="rounded-full bg-stone-100 px-2 py-0.5 text-stone-600">90 min</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Two-Column Split: Reservation Form + AI Concierge -->
+            <div class="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-12">
+              <div class="space-y-4 lg:col-span-6">
+                <div id="store-reserve-box" class="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm transition">
+                  <div class="flex items-center justify-between border-b border-stone-100 pb-3">
+                    <h5 id="store-res-title" class="font-mincho text-base font-bold text-charcoal">Web予約リクエスト</h5>
+                    <span id="store-res-toast" class="hidden rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">AI店長が自動入力しました</span>
+                  </div>
+                  <form id="store-res-form" onsubmit="submitStoreReservation(event)" class="mt-4 space-y-3">
+                    <div class="grid grid-cols-2 gap-3">
+                      <div>
+                        <label for="res-date" id="lbl-res-date" class="block text-xs font-semibold text-stone-600">ご来店日</label>
+                        <input id="res-date" type="date" required class="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 text-xs text-charcoal focus:border-matcha-700 focus:outline-none" />
+                      </div>
+                      <div>
+                        <label for="res-time" id="lbl-res-time" class="block text-xs font-semibold text-stone-600">時間</label>
+                        <select id="res-time" class="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 text-xs text-charcoal focus:border-matcha-700 focus:outline-none">
+                          <option value="12:00">12:00</option>
+                          <option value="15:00">15:00</option>
+                          <option value="18:00">18:00</option>
+                          <option value="19:00" selected>19:00</option>
+                          <option value="20:00">20:00</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                      <div>
+                        <label for="res-guests" id="lbl-res-guests" class="block text-xs font-semibold text-stone-600">人数</label>
+                        <select id="res-guests" class="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 text-xs text-charcoal focus:border-matcha-700 focus:outline-none">
+                          <option value="1">1</option>
+                          <option value="2" selected>2</option>
+                          <option value="3">3</option>
+                          <option value="4">4</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label for="res-name" id="lbl-res-name" class="block text-xs font-semibold text-stone-600">お名前</label>
+                        <input id="res-name" type="text" placeholder="Alex / 佐藤" required class="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 text-xs text-charcoal focus:border-matcha-700 focus:outline-none" />
+                      </div>
+                    </div>
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div>
+                        <label for="res-email" id="lbl-res-email" class="block text-xs font-semibold text-stone-600">メールアドレス（必須）</label>
+                        <input id="res-email" type="email" placeholder="guest@example.com" required class="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 text-xs text-charcoal focus:border-matcha-700 focus:outline-none" />
+                      </div>
+                      <div>
+                        <label for="res-dietary" id="lbl-res-dietary" class="block text-xs font-semibold text-stone-600">食事制限・アレルギー区分</label>
+                        <select id="res-dietary" class="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 text-xs text-charcoal focus:border-matcha-700 focus:outline-none">
+                          <option value="none" id="opt-diet-none">特になし</option>
+                          <option value="vegan" id="opt-diet-vegan">ヴィーガン / 宗教上の制限</option>
+                          <option value="severe" id="opt-diet-severe">重度アレルギー（命に関わる制限）</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div>
+                      <label for="res-notes" id="lbl-res-notes" class="block text-xs font-semibold text-stone-600">具体的なアレルゲン・ご要望</label>
+                      <input id="res-notes" type="text" placeholder="例：Peanut allergy / 窓際希望" class="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 text-xs text-charcoal focus:border-matcha-700 focus:outline-none" />
+                    </div>
+                    <button type="submit" id="btn-res-submit" class="w-full rounded-xl bg-matcha-700 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-matcha-800">
+                      空席確認・予約を申し込む
+                    </button>
+                  </form>
+                </div>
+
+                <div class="rounded-2xl border border-stone-200 bg-white p-4 text-xs text-stone-600 shadow-sm">
+                  <div class="font-bold text-charcoal" id="store-access-title">アクセス＆営業時間</div>
+                  <p id="store-access-body" class="mt-1 leading-relaxed">
+                    京都市東山区〇〇町12-3（京阪「祇園四条駅」7番出口より徒歩4分）／ 11:00〜21:30（L.O. 20:45・水曜定休）／ 英語スタッフ常駐・クレジットカード＆主要QR決済対応
+                  </p>
+                </div>
+              </div>
+
+              <!-- Right: 24/7 AI Concierge -->
+              <div class="lg:col-span-6">
+                <div class="flex h-full flex-col overflow-hidden rounded-2xl border border-matcha-700/30 bg-white shadow-md">
+                  <div class="flex items-center justify-between bg-matcha-700 px-4 py-3 text-white">
+                    <div class="flex items-center gap-2.5">
+                      <div class="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-xs font-bold">AI</div>
+                      <div>
+                        <div id="ai-chat-title" class="text-xs font-bold">24時間 AIコンシェルジュ</div>
+                        <div id="ai-chat-sub" class="text-[10px] text-emerald-200">● オンライン｜日英即答・管理シート連動</div>
+                      </div>
+                    </div>
+                    <span class="rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-semibold" id="ai-chat-badge">JP / EN</span>
+                  </div>
+
+                  <div class="border-b border-stone-100 bg-matcha-50/70 px-3.5 py-2.5">
+                    <div id="ai-chips-label" class="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-matcha-800">ワンタップ質問：</div>
+                    <div id="ai-chips-container" class="flex flex-wrap gap-1.5"></div>
+                  </div>
+
+                  <div id="ai-chat-messages" class="flex-1 space-y-3 overflow-y-auto bg-washi/50 p-4" style="min-height: 240px; max-height: 310px;"></div>
+
+                  <form onsubmit="submitAiChat(event)" class="flex items-center gap-2 border-t border-stone-200 bg-white p-3">
+                    <input id="ai-chat-input" type="text" class="flex-1 rounded-lg border border-stone-300 px-3 py-2 text-xs text-charcoal focus:border-matcha-700 focus:outline-none" placeholder="空席・ヴィーガン・駅からのアクセスなどを質問..." />
+                    <button type="submit" id="ai-chat-send" class="rounded-lg bg-matcha-700 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-matcha-800">送信</button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- VIEW B: OWNER ADMIN VIEW (1-Row Sheet Sync, Booking Queue + Kitchen LINE, Review 1-Click AI) -->
+        <div id="demo2-admin-view" class="view-panel-transition hidden bg-slate-50 p-5 sm:p-8">
+          <!-- 1. 1-Row Google Sheet Live Controller -->
+          <div class="rounded-2xl border border-emerald-300 bg-white p-4 shadow-sm sm:p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="inline-block h-3 w-3 rounded-sm bg-emerald-600"></span>
+                  <h4 class="text-sm font-extrabold text-slate-900" data-i18n="admin2.sheetTitle">① スプレッドシート1行編集 → 表LP＆AI店長リアルタイム連動</h4>
+                </div>
+                <p class="mt-0.5 text-xs text-slate-500" data-i18n="admin2.sheetDesc">ここで価格・完売・19時満席を切り替えると、「👤 お客様画面」のメニュー表記とAI店長の回答が即座に変わります。</p>
+              </div>
+              <button type="button" onclick="switchDemo2View('guest')" class="rounded-lg bg-matcha-700 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-matcha-800" data-i18n="admin2.backToGuest">
+                👤 お客様画面で反映を確認 →
+              </button>
+            </div>
+
+            <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                <div class="text-[11px] font-bold text-slate-500" data-i18n="admin2.cell1Label">B2セル：濃茶セット価格</div>
+                <div class="mt-2 flex gap-2">
+                  <button id="btn-price-3800" type="button" onclick="setAdminPrice(3800)" class="flex-1 rounded-lg bg-matcha-700 py-1.5 text-xs font-bold text-white">¥3,800</button>
+                  <button id="btn-price-4500" type="button" onclick="setAdminPrice(4500)" class="flex-1 rounded-lg border border-slate-300 bg-white py-1.5 text-xs font-bold text-slate-700">¥4,500</button>
+                </div>
+              </div>
+              <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                <div class="text-[11px] font-bold text-slate-500" data-i18n="admin2.cell2Label">C2セル：濃茶セット在庫</div>
+                <div class="mt-2 flex gap-2">
+                  <button id="btn-stock-open" type="button" onclick="setAdminSoldOut(false)" class="flex-1 rounded-lg bg-matcha-700 py-1.5 text-xs font-bold text-white" data-i18n="admin2.stockOpen">受付中</button>
+                  <button id="btn-stock-soldout" type="button" onclick="setAdminSoldOut(true)" class="flex-1 rounded-lg border border-slate-300 bg-white py-1.5 text-xs font-bold text-slate-700" data-i18n="admin2.stockOut">本日完売</button>
+                </div>
+              </div>
+              <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                <div class="text-[11px] font-bold text-slate-500" data-i18n="admin2.cell3Label">D2セル：19:00 予約枠</div>
+                <div class="mt-2 flex gap-2">
+                  <button id="btn-slot-open" type="button" onclick="setAdminSlotFull(false)" class="flex-1 rounded-lg bg-matcha-700 py-1.5 text-xs font-bold text-white" data-i18n="admin2.slotOpen">残2席 OK</button>
+                  <button id="btn-slot-full" type="button" onclick="setAdminSlotFull(true)" class="flex-1 rounded-lg border border-slate-300 bg-white py-1.5 text-xs font-bold text-slate-700" data-i18n="admin2.slotFull">満席 FULL</button>
+                </div>
+              </div>
+            </div>
+            <div id="admin2-sync-banner" class="mt-3 hidden rounded-lg bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800">
+              ✓ 表LPとAIコンシェルジュの回答へ即時反映しました。「👤 お客様画面」でご確認いただけます。
+            </div>
+          </div>
+
+          <!-- 2. Bilingual Booking Queue + Kitchen Japanese LINE Alert + 1-Tap English Reply -->
+          <div class="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-12">
+            <!-- Left: Queue & Kitchen LINE -->
+            <div class="space-y-4 lg:col-span-6">
+              <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <h4 class="text-sm font-extrabold text-slate-900" data-i18n="admin2.queueTitle">② 日英予約台帳＆厨房スタッフ用 日本語LINE自動通知</h4>
+                <div id="admin2-booking-list" class="mt-3 space-y-2"></div>
+
+                <!-- Kitchen LINE Talk Mockup -->
+                <div class="mt-4 rounded-xl bg-[#8CABD9]/35 p-3">
+                  <div class="mb-2 flex items-center justify-between text-[11px] font-bold text-slate-700">
+                    <span data-i18n="admin2.lineTitle">厨房・ホールスタッフ用 LINEグループ（英語→日本語自動翻訳）</span>
+                    <span class="rounded bg-emerald-600 px-1.5 py-0.5 text-[9px] text-white">LINE</span>
+                  </div>
+                  <div id="admin2-kitchen-line" class="rounded-2xl rounded-tl-sm bg-white p-3 text-xs leading-relaxed text-slate-800 shadow-sm"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: 1-Tap English Reply + Foreign Review Responder -->
+            <div class="space-y-4 lg:col-span-6">
+              <!-- 1-Tap Guest Reply -->
+              <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <h4 class="text-sm font-extrabold text-slate-900" data-i18n="admin2.replyTitle">③ 英語予約への1タップ返信メール生成（日本語訳つき）</h4>
+                <div class="mt-2.5 flex flex-wrap gap-2">
+                  <button type="button" onclick="generateGuestReply('confirm')" class="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-blue-700" data-i18n="admin2.btnApprove">承認して英語確定メール生成</button>
+                  <button type="button" onclick="generateGuestReply('alt20')" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:bg-slate-100" data-i18n="admin2.btnAlt20">満席のため20:00を提案（英語）</button>
+                </div>
+                <div id="admin2-guest-reply-box" class="mt-3 grid grid-cols-1 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
+                  <div class="flex items-center justify-between">
+                    <span class="font-bold text-slate-600" data-i18n="admin2.replyEnHead">送信する英語メール案：</span>
+                    <button type="button" onclick="copyTextById('admin2-guest-reply-en', this)" class="rounded border border-slate-300 bg-white px-2 py-0.5 text-[10px] font-bold text-slate-700">Copy</button>
+                  </div>
+                  <div id="admin2-guest-reply-en" class="whitespace-pre-wrap rounded-lg bg-white p-2.5 text-slate-800"></div>
+                  <div class="font-bold text-slate-500" data-i18n="admin2.replyJpHead">スタッフ確認用の日本語訳：</div>
+                  <div id="admin2-guest-reply-jp" class="rounded-lg bg-emerald-50/60 p-2.5 text-slate-700"></div>
+                </div>
+              </div>
+
+              <!-- Google Maps Foreign Review 1-Click AI Reply -->
+              <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h4 class="text-sm font-extrabold text-slate-900" data-i18n="admin2.reviewTitle">④ 外国語口コミ「1クリックAI返信」</h4>
+                  <div class="flex gap-1.5">
+                    <button id="rev-btn-1" type="button" onclick="selectReviewSample(0)" class="rounded-md bg-slate-900 px-2 py-1 text-[10px] font-bold text-white">★5 Praise</button>
+                    <button id="rev-btn-2" type="button" onclick="selectReviewSample(1)" class="rounded-md bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-700">★3 Wait Feedback</button>
+                  </div>
+                </div>
+                <p id="admin2-review-quote" class="mt-2 rounded-lg border border-stone-200 bg-washi p-2.5 text-xs italic text-stone-700"></p>
+                <div class="mt-2.5 flex flex-wrap items-center gap-2">
+                  <select id="admin2-review-tone" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-700">
+                    <option value="warm" data-i18n="admin2.toneWarm">丁寧なお礼トーン</option>
+                    <option value="apology" data-i18n="admin2.toneApology">お詫び＋再訪案内トーン</option>
+                  </select>
+                  <button type="button" onclick="generateReviewReply()" class="rounded-lg bg-matcha-700 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-matcha-800" data-i18n="admin2.btnGenReview">英語返信案＋日本語訳を生成</button>
+                </div>
+                <div id="admin2-review-output" class="mt-2.5 hidden space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
+                  <div class="flex items-center justify-between">
+                    <span class="font-bold text-slate-600">English Reply Draft</span>
+                    <button type="button" onclick="copyTextById('admin2-review-en', this)" class="rounded border border-slate-300 bg-white px-2 py-0.5 text-[10px] font-bold text-slate-700">Copy</button>
+                  </div>
+                  <div id="admin2-review-en" class="rounded-lg bg-white p-2.5 text-slate-800"></div>
+                  <div id="admin2-review-jp" class="rounded-lg bg-emerald-50/70 p-2 text-slate-700"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Owner Operations Strip -->
+        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 bg-matcha-900 px-5 py-3 text-xs font-medium text-stone-100 sm:px-8">
+          <div class="flex items-center gap-2">
+            <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+            <span data-i18n="demo2.strip1">スプレッドシート1行編集でメニュー＆FAQ即時反映</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+            <span data-i18n="demo2.strip2">固定サーバー維持費0円構成対応</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+            <span data-i18n="demo2.strip3">最短5日納品（修正2回・2分操作動画マニュアル付）</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Native <dialog> Store Notification Modal (Modern Web Guidance compliant: no role="dialog", no aria-modal, no Esc handler) -->
+  <dialog id="store-notify-modal" closedby="any" aria-labelledby="modal-title" class="store-dialog m-auto w-[calc(100%-2rem)] max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white p-0 shadow-2xl">
+    <div class="flex items-center justify-between bg-matcha-800 px-5 py-3.5 text-white">
+      <div class="flex items-center gap-2">
+        <span class="rounded bg-emerald-400 px-1.5 py-0.5 text-[10px] font-extrabold text-matcha-900">LINE / MAIL</span>
+        <h2 id="modal-title" class="text-sm font-bold">店舗オーナー・厨房への予約通知イメージ</h2>
+      </div>
+      <form method="dialog">
+        <button type="submit" aria-label="Close" class="rounded-lg px-2 py-1 text-base leading-none text-white/80 hover:bg-white/10 hover:text-white">&times;</button>
+      </form>
+    </div>
+    <div class="p-5">
+      <p id="modal-desc" class="text-xs leading-relaxed text-slate-600">
+        お客様がフォーム送信すると、店主管理画面の予約台帳へ即追加され、厨房スタッフのLINEへ日本語・アレルゲン警告付きで自動通知されます。
+      </p>
+      <div id="modal-card-body" class="mt-3 space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-800"></div>
+      <div class="mt-4 flex flex-col gap-2 sm:flex-row">
+        <button type="button" onclick="openAdminFromModal()" class="flex-1 rounded-xl bg-matcha-700 py-2.5 text-xs font-bold text-white transition hover:bg-matcha-800" id="modal-admin-btn">
+          店主管理画面で確認する
+        </button>
+        <form method="dialog" class="flex-1">
+          <button type="submit" id="modal-close-btn" autofocus class="w-full rounded-xl border border-slate-300 bg-white py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-100">
+            閉じる
+          </button>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Pricing Section -->
+  <section id="pricing" class="scroll-mt-20 border-t border-slate-200 bg-white py-14 sm:py-20">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6">
+      <div class="mx-auto max-w-2xl text-center">
+        <span class="inline-flex items-center rounded-md bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700" data-i18n="pricing.tag">PRICING</span>
+        <h2 class="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl" data-i18n="pricing.title">料金プラン（明確な固定範囲・追加請求なし）</h2>
+        <p class="mt-2 text-sm text-slate-600" data-i18n="pricing.subtitle">単発の業務自動化から、本格的な日英店舗LP＋管理シート連携、任意の継続保守までお選びいただけます。</p>
+      </div>
+
+      <!-- Japanese Pricing Grid -->
+      <div id="pricing-jp" class="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
+        <div class="flex flex-col rounded-2xl border border-blue-200 bg-blue-50/40 p-6 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="rounded-full bg-blue-600 px-2.5 py-0.5 text-[11px] font-bold text-white">導入事例公開 優待枠</span>
+            <span class="text-xs font-bold text-blue-700">納期 3〜5日</span>
+          </div>
+          <h3 class="mt-3 text-lg font-extrabold text-slate-900">Phase 1：即効導入エントリー</h3>
+          <div class="mt-3 space-y-2 border-y border-blue-100 py-3 text-sm">
+            <div>
+              <div class="font-bold text-slate-900">GAS単発自動化：¥15,000〜¥25,000</div>
+              <div class="text-xs text-slate-600">対象処理1系統・シート1枚・修正2回まで</div>
+            </div>
+            <div>
+              <div class="font-bold text-slate-900">LP日英化 / LP＋AI FAQ：¥35,000〜¥50,000</div>
+              <div class="text-xs text-slate-600">1ページ完結・公開設置・修正2回まで</div>
+            </div>
+          </div>
+          <ul class="mt-4 flex-1 space-y-2 text-xs text-slate-700">
+            <li>✓ 匿名での導入事例掲載＋導入後アンケート協力条件</li>
+            <li>✓ 2分操作動画＋1枚マニュアル付</li>
+            <li>✓ 納品後7日間の無料不具合サポート</li>
+          </ul>
+        </div>
+
+        <div class="flex flex-col rounded-2xl border-2 border-slate-900 bg-white p-6 shadow-md">
+          <div class="flex items-center justify-between">
+            <span class="rounded-full bg-slate-900 px-2.5 py-0.5 text-[11px] font-bold text-white">標準パッケージ</span>
+            <span class="text-xs font-bold text-slate-600">納期 5〜10日</span>
+          </div>
+          <h3 class="mt-3 text-lg font-extrabold text-slate-900">Phase 2：本格業務連携</h3>
+          <div class="mt-3 space-y-2 border-y border-slate-100 py-3 text-sm">
+            <div>
+              <div class="font-bold text-slate-900">業務自動化×AIパック：¥40,000〜¥80,000</div>
+              <div class="text-xs text-slate-600">複数シート・人間承認・通知・API連携一式</div>
+            </div>
+            <div>
+              <div class="font-bold text-slate-900">日英LP＋AI店長：¥70,000〜¥150,000</div>
+              <div class="text-xs text-slate-600">表⇄裏シート連動・LINE通知・口コミ返信基盤</div>
+            </div>
+          </div>
+          <ul class="mt-4 flex-1 space-y-2 text-xs text-slate-700">
+            <li>✓ 貴社Google/API環境へ安全に実装（自社資産化）</li>
+            <li>✓ スタッフ向け運用ルール整理</li>
+            <li>✓ 納品後7日間の無料不具合サポート</li>
+          </ul>
+        </div>
+
+        <div class="flex flex-col rounded-2xl border border-slate-200 bg-slate-50 p-6 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">任意オプション</span>
+            <span class="text-xs font-bold text-slate-600">必要な場合のみ</span>
+          </div>
+          <h3 class="mt-3 text-lg font-extrabold text-slate-900">Phase 3：保守・改善リテイナー</h3>
+          <div class="mt-3 border-y border-slate-200 py-3">
+            <div class="text-2xl font-extrabold text-slate-900">¥15,000〜¥30,000<span class="text-xs font-medium text-slate-500"> / 月</span></div>
+            <div class="mt-1 text-xs text-slate-600">複数業務統合時は ¥30,000〜¥50,000/月</div>
+          </div>
+          <ul class="mt-4 flex-1 space-y-2 text-xs text-slate-700">
+            <li>✓ 季節メニュー・FAQ・AIプロンプト月次調整</li>
+            <li>✓ GAS / API エラー監視＆仕様追従</li>
+            <li>✓ 月1回の軽微な機能改善相談</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- English Pricing Grid (Standard $290/$580/$1,150 + First-Project Intro $95/$195/$395) -->
+      <div id="pricing-en" class="mt-10 hidden grid-cols-1 gap-6 md:grid-cols-3">
+        <div class="rounded-xl border border-blue-200 bg-blue-50/70 px-4 py-3 text-center text-xs font-semibold text-blue-900 md:col-span-3">
+          <span class="mr-1.5 inline-block rounded bg-blue-600 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-white">Intro Offer</span>
+          First-Project Introductory Pricing (<strong>$95 / $195 / $395</strong>) is currently available for anonymized case-study partners via Fiverr or initial inquiry.
+        </div>
+
+        <div class="flex flex-col rounded-2xl border border-slate-200 bg-slate-50 p-6 shadow-sm">
+          <span class="w-fit rounded-full bg-slate-200 px-2.5 py-0.5 text-[11px] font-bold text-slate-800">BASIC · 3 Days</span>
+          <h3 class="mt-3 text-lg font-extrabold text-slate-900">Single GAS Flow or JP/EN Upgrade</h3>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-3xl font-extrabold text-slate-900">$290</span>
+            <span class="rounded-md bg-blue-100 px-2 py-0.5 text-xs font-extrabold text-blue-800">Intro: $95</span>
+          </div>
+          <p class="mt-2 text-xs leading-relaxed text-slate-600">1 automated Google Sheets / GAS workflow OR native-grade Japanese-English localization for an existing page.</p>
+          <ul class="mt-4 flex-1 space-y-2 border-t border-slate-200 pt-4 text-xs text-slate-700">
+            <li>✓ 100% Client-Owned / No Vendor Lock-in</li>
+            <li>✓ Up to 2 revisions + clean commented code</li>
+            <li>✓ 7-day post-launch bug-fix care</li>
+          </ul>
+        </div>
+
+        <div class="flex flex-col rounded-2xl border-2 border-blue-600 bg-white p-6 shadow-md">
+          <span class="w-fit rounded-full bg-blue-600 px-2.5 py-0.5 text-[11px] font-bold text-white">STANDARD · 5 Days</span>
+          <h3 class="mt-3 text-lg font-extrabold text-slate-900">AI Inquiry Triage OR Bilingual LP + AI</h3>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-3xl font-extrabold text-slate-900">$580</span>
+            <span class="rounded-md bg-blue-100 px-2 py-0.5 text-xs font-extrabold text-blue-800">Intro: $195</span>
+          </div>
+          <p class="mt-2 text-xs leading-relaxed text-slate-600">Full AI lead parsing + Sheet ledger + human-approved Gmail draft &amp; Slack alert OR 1-page JP/EN LP with AI Concierge.</p>
+          <ul class="mt-4 flex-1 space-y-2 border-t border-slate-100 pt-4 text-xs text-slate-700">
+            <li>✓ 100% Client-Owned inside your Google account</li>
+            <li>✓ 2-min walkthrough video + 1-page SOP</li>
+            <li>✓ 7-day post-launch care included</li>
+          </ul>
+        </div>
+
+        <div class="flex flex-col rounded-2xl border border-slate-200 bg-slate-900 p-6 text-white shadow-sm">
+          <span class="w-fit rounded-full bg-amber-400 px-2.5 py-0.5 text-[11px] font-bold text-slate-900">PREMIUM · 7–10 Days</span>
+          <h3 class="mt-3 text-lg font-extrabold">Full Bilingual LP + AI Concierge + Admin Sheet</h3>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-3xl font-extrabold">$1,150</span>
+            <span class="rounded-md bg-amber-400/20 px-2 py-0.5 text-xs font-extrabold text-amber-300">Intro: $395</span>
+          </div>
+          <p class="mt-2 text-xs leading-relaxed text-slate-300">Conversion-ready JP/EN LP, 24/7 AI Concierge synced to a 1-row Google Sheet controller, LINE/Slack alerts &amp; review drafter.</p>
+          <ul class="mt-4 flex-1 space-y-2 border-t border-slate-700 pt-4 text-xs text-slate-200">
+            <li>✓ 100% Client-Owned / $0/mo static hosting option</li>
+            <li>✓ Custom hospitality/brand alignment</li>
+            <li>✓ Optional monthly care retainer available</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Cost & Scope Protection Notice -->
+      <div class="mt-8 rounded-xl border border-slate-200 bg-slate-50 p-4 text-center text-xs leading-relaxed text-slate-600" data-i18n="pricing.note">
+        ※固定サーバー費は0円です。AI通信料（API実費）は月100件処理で100〜500円前後（御社アカウント直接課金・上限ストッパー設定可）。月額保守は「メニュー/FAQ調整・口コミ運用支援・仕様変更対応」が必要な場合のみ任意契約です。全案件「プラットフォーム仮払い後着手・修正2回まで事前合意」を徹底しています。
+      </div>
+    </div>
+  </section>
+
+  <!-- Contact / Platform-Safe Onboarding Flow -->
+  <section id="contact" class="scroll-mt-20 border-t border-slate-200 bg-slate-900 py-14 text-white sm:py-16">
+    <div class="mx-auto max-w-5xl px-4 sm:px-6">
+      <div class="text-center">
+        <span class="inline-flex items-center rounded-md bg-white/10 px-2.5 py-1 text-xs font-bold text-blue-300" data-i18n="contact.tag">HOW TO START</span>
+        <h2 class="mt-2 text-2xl font-extrabold sm:text-3xl" data-i18n="contact.title">ご依頼・ご相談の進め方（最短当日着手）</h2>
+        <p class="mt-2 text-sm text-slate-300" data-i18n="contact.subtitle">
+          まずは現在の手作業を1行メッセージでお送りください（例：「問い合わせメールをスプレッドシートに転記したい」）。クラウドワークス・ランサーズ・ココナラ各窓口からご依頼いただけます。
+        </p>
+      </div>
+
+      <div class="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div class="rounded-2xl border border-slate-700 bg-slate-800/70 p-5">
+          <div class="text-xs font-bold text-blue-400">STEP 01</div>
+          <h3 class="mt-1 text-base font-bold" data-i18n="contact.s1Title">対象デモと現状を共有</h3>
+          <p class="mt-2 text-xs leading-relaxed text-slate-300" data-i18n="contact.s1Desc">
+            プラットフォームのメッセージにて「デモ①（業務自動化）またはデモ②（日英LP＋AI）のどちらに近いか」と、現在の手作業・お悩みをお知らせください。
+          </p>
+        </div>
+        <div class="rounded-2xl border border-slate-700 bg-slate-800/70 p-5">
+          <div class="text-xs font-bold text-blue-400">STEP 02</div>
+          <h3 class="mt-1 text-base font-bold" data-i18n="contact.s2Title">範囲・納期・お見積り確定</h3>
+          <p class="mt-2 text-xs leading-relaxed text-slate-300" data-i18n="contact.s2Desc">
+            対象フロー1系統・修正2回・納期（最短3〜5日）を文面で明確に合意し、プラットフォームの仮払い完了後に実装へ着手します。
+          </p>
+        </div>
+        <div class="rounded-2xl border border-slate-700 bg-slate-800/70 p-5">
+          <div class="text-xs font-bold text-blue-400">STEP 03</div>
+          <h3 class="mt-1 text-base font-bold" data-i18n="contact.s3Title">テスト納品＆7日間サポート</h3>
+          <p class="mt-2 text-xs leading-relaxed text-slate-300" data-i18n="contact.s3Desc">
+            貴社環境での動作確認・2分解説動画・1枚マニュアルとあわせて納品。納品後7日間は無料で不具合対応を行います。
+          </p>
+        </div>
+      </div>
+
+      <div class="mt-10 border-t border-slate-800 pt-6 text-center text-xs text-slate-400">
+        &copy; 2026 OpsCraft Studio — Bilingual AI &amp; Workflow Automation.
+      </div>
+    </div>
+  </section>
+
+  <script>
+    // ==============================
+    // 1. GLOBAL PORTFOLIO I18N STATE
+    // ==============================
+    let globalLang = 'jp';
+    let storeLang = 'jp';
+    let storeLangOverridden = false;
+    let currentDemo1Preset = 'jp';
+    let demo1Running = false;
+    let heroMotionPlaying = true;
+    let demo2CurrentView = 'guest';
+
+    const I18N = {
+      jp: {
+        'header.subtitle': '日英対応・業務自動化＆AI実装スタジオ',
+        'nav.demo1': 'デモ① 業務自動化',
+        'nav.demo2': 'デモ② 日英LP＋AI店長',
+        'nav.pricing': '料金プラン',
+        'nav.contact': 'ご依頼の流れ',
+        'nav.cta': '相談・依頼方法',
+        'hero.badge': '業務設計から実装まで一気通貫｜最短3営業日で稼働・固定サーバー代0円構成',
+        'hero.title': '現場帰りの「メール転記・返信」も、英語の予約対応も。<br class="hidden sm:inline" />今お使いのGoogle環境のまま、最短3日で半自動化する。',
+        'hero.desc': '普段お使いのGmailとGoogleスプレッドシートはそのままに、問い合わせ整理・台帳記入・返信下書きの自動化から、訪日客向けの日英予約ページ＋24時間AI接客までを短納期で実装。高額な新ツールや月額サーバー費は不要です。',
+        'hero.cta1': '中小企業・バックオフィス自動化を見る ↓',
+        'hero.cta2': '飲食店・インバウンド接客自動化を見る ↓',
+        'trust.1k': '固定サーバー代 0円',
+        'trust.1': 'API実費のみ月数百円〜',
+        'trust.2k': '今のGoogle表・Gmail直結',
+        'trust.2': '新ツールの暗記不要',
+        'trust.3k': '日本語・英語 どちらも対応',
+        'trust.3': '訪日客・海外取引も可',
+        'trust.4k': '納品後7日間 無料フォロー',
+        'trust.4': '2分操作動画マニュアル付',
+        'demo1.tag': 'DEMO 01｜バックオフィス業務自動化 × AI安全設計',
+        'demo1.title': '問い合わせ自動仕分け・台帳記帳 ＋ 誤送信ゼロの管理者コックピット',
+        'demo1.subtitle': '想定モデル：地域工務店（株式会社みらいリフォーム）＆ 海外B2B見積。長文メールから顧客名・電話・エリア・予算を自動抽出し、台帳記入と返信下書きまで自動化。「AIが勝手に誤送信しない承認フロー」や「1分で変えられる管理ルール」も裏側タブで確認できます。',
+        'demo1.roi': '手作業 18分 → 自動化 12秒｜月60件で約18時間削減',
+        'demo1.flowLabel': 'データ連携イメージ（本番ではメール受信と同時に裏側で自動稼働）',
+        'demo1.pipeReady': '待機中',
+        'demo1.node1': '1. 受信メール/Form',
+        'demo1.node2': '2. AI要約・緊急度判定',
+        'demo1.node3': '3. 台帳自動記録',
+        'demo1.node4': '4. 下書き＆LINE通知',
+        'demo1.presetLabel': '入力テスト：',
+        'demo1.presetJp': '① リフォーム水漏れ緊急（日本語）',
+        'demo1.presetEn': '② 海外B2B見積依頼（英語）',
+        'demo1.presetAmbig': '③ 情報不足テスト（安全保留ガード）',
+        'demo1.editHint': '※テキスト内の名前・予算・住所などを自由に編集して挙動を確認できます',
+        'demo1.inputTitle': '受信メール / フォーム問い合わせ原文',
+        'demo1.runBtn': 'メール受信時の自動処理を再現してみる',
+        'demo1.runSubNote': '※本番ではメール受信と同時に裏で全自動実行されます',
+        'demo1.pipeTitle': '裏側で自動で行われる4つの仕事',
+        'demo1.step1': '1. 内容と緊急度を判定',
+        'demo1.step2': '2. 名前・電話・エリア・予算を自動抽出',
+        'demo1.step3': '3. スプレッドシート台帳へ記帳',
+        'demo1.step4': '4. 下書き保存＆LINE/Slack通知',
+        'demo1.kpi1Label': '今月の削減時間',
+        'demo1.kpi2Label': '見込案件総額',
+        'demo1.kpi3Label': '24h未返信アラート',
+        'demo1.kpi4Label': '今月のAI実費（上限済）',
+        'demo1.tab1': '📋 自動仕分け台帳（表）',
+        'demo1.tab2': '🛡️ 管理者コックピット（裏・安全＆設定）',
+        'demo1.csvBtn': 'Excel用データ出力（CSV）',
+        'demo1.sheetName': '管理台帳：問い合わせ自動記録_2026',
+        'demo1.colCustomer': '顧客名',
+        'demo1.colContact': '連絡先 / エリア',
+        'demo1.colCat': '種別',
+        'demo1.colPri': '緊急度',
+        'demo1.colOwner': '担当',
+        'demo1.colBudget': '予算感',
+        'demo1.colSummary': 'AI要約',
+        'demo1.colStatus': '状態',
+        'demo1.opsStatus': 'Status: 200 OK（1分前確認）｜処理 1.4s｜1件推定API費 ¥0.38（$0.0008）',
+        'demo1.opsFallback': '月間上限ストッパー済｜障害時は原文をGmail保持＆社長へ即通知',
+        'demo1.copyBtn': '返信案をコピー',
+        'demo1.rationaleLabel': 'AI判定根拠：',
+        'demo1.btnGmail': 'Gmail下書きで確認・送信（人間承認）',
+        'demo1.btnForward': '担当へ通知転送',
+        'demo1.cfgTitle': '事務員でも1分で直せる「管理シート設定」（変更して再実行すると即反映）',
+        'demo1.cfgHint': 'プログラム修正不要・セル編集イメージ',
+        'demo1.cfgKwLabel': '緊急A判定キーワード（カンマ区切り）',
+        'demo1.cfgOwnerLabel': '水回り/主力 担当割当',
+        'demo1.cfgToneLabel': '返信下書きトーン',
+        'demo1.cfgToneStd': '丁寧・安心（標準）',
+        'demo1.cfgToneFast': '即応・お電話優先',
+        'demo1.securityNote': '【安全仕様】本画面はお試し用の模擬動作です。本番納品時は外部にデータを残さず、御社専用のGoogle環境内で安全に稼働します（AI利用実費も月数百円目安・上限設定可）。',
+        'demo2.tag': 'DEMO 02｜インバウンド店舗 日英LP ＋ 表⇄裏リアルタイム連動',
+        'demo2.title': '日英予約LP ＋ AI店長コンシェルジュ ＆ 店主管理シート',
+        'demo2.subtitle': '想定モデル：京都和モダン茶寮「KOTO MATCHA & DINING」。上部の切替タブで「表（お客様画面）」と「裏（店主・スタッフ管理画面）」を行き来できます。裏側で価格・完売・19時満席を変更すると、表のLPとAI店長の回答まで即連動します。',
+        'demo2.viewGuest': '👤 お客様画面（表LP）',
+        'demo2.viewAdmin': '⚙️ 店主管理画面（裏シート＆LINE）',
+        'demo2.strip1': 'スプレッドシート1行編集でメニュー＆FAQ即時反映',
+        'demo2.strip2': '固定サーバー維持費0円構成対応',
+        'demo2.strip3': '最短5日納品（修正2回・2分操作動画マニュアル付）',
+        'admin2.sheetTitle': '① スプレッドシート1行編集 → 表LP＆AI店長リアルタイム連動',
+        'admin2.sheetDesc': 'ここで価格・完売・19時満席を切り替えると、「👤 お客様画面」のメニュー表記とAI店長の回答が即座に変わります。',
+        'admin2.backToGuest': '👤 お客様画面で反映を確認 →',
+        'admin2.cell1Label': 'B2セル：濃茶セット価格',
+        'admin2.cell2Label': 'C2セル：濃茶セット在庫',
+        'admin2.cell3Label': 'D2セル：19:00 予約枠',
+        'admin2.stockOpen': '受付中',
+        'admin2.stockOut': '本日完売',
+        'admin2.slotOpen': '残2席 OK',
+        'admin2.slotFull': '満席 FULL',
+        'admin2.queueTitle': '② 日英予約台帳＆厨房スタッフ用 日本語LINE自動通知',
+        'admin2.lineTitle': '厨房・ホールスタッフ用 LINEグループ（英語→日本語自動翻訳）',
+        'admin2.replyTitle': '③ 英語予約への1タップ返信メール生成（日本語訳つき）',
+        'admin2.btnApprove': '承認して英語確定メール生成',
+        'admin2.btnAlt20': '満席のため20:00を提案（英語）',
+        'admin2.replyEnHead': '送信する英語メール案：',
+        'admin2.replyJpHead': 'スタッフ確認用の日本語訳：',
+        'admin2.reviewTitle': '④ 外国語口コミ「1クリックAI返信」',
+        'admin2.toneWarm': '丁寧なお礼トーン',
+        'admin2.toneApology': 'お詫び＋再訪案内トーン',
+        'admin2.btnGenReview': '英語返信案＋日本語訳を生成',
+        'pricing.tag': 'PRICING',
+        'pricing.title': '料金プラン（明確な固定範囲・追加請求なし）',
+        'pricing.subtitle': '単発の業務自動化から、本格的な日英店舗LP＋管理シート連携、任意の継続保守までお選びいただけます。',
+        'pricing.note': '※固定サーバー費は0円です。AI通信料（API実費）は月100件処理で100〜500円前後（御社アカウント直接課金・上限ストッパー設定可）。月額保守は「メニュー/FAQ調整・口コミ運用支援・仕様変更対応」が必要な場合のみ任意契約です。全案件「プラットフォーム仮払い後着手・修正2回まで事前合意」を徹底しています。',
+        'contact.tag': 'HOW TO START',
+        'contact.title': 'ご依頼・ご相談の進め方（最短当日着手）',
+        'contact.subtitle': 'まずは現在の手作業を1行メッセージでお送りください（例：「問い合わせメールをスプレッドシートに転記したい」）。クラウドワークス・ランサーズ・ココナラ各窓口からご依頼いただけます。',
+        'contact.s1Title': '対象デモと現状を共有',
+        'contact.s1Desc': 'プラットフォームのメッセージにて「デモ①（業務自動化）またはデモ②（日英LP＋AI）のどちらに近いか」と、現在の手作業・お悩みをお知らせください。',
+        'contact.s2Title': '範囲・納期・お見積り確定',
+        'contact.s2Desc': '対象フロー1系統・修正2回・納期（最短3〜5日）を文面で明確に合意し、プラットフォームの仮払い完了後に実装へ着手します。',
+        'contact.s3Title': 'テスト納品＆7日間サポート',
+        'contact.s3Desc': '貴社環境での動作確認・2分解説動画・1枚マニュアルとあわせて納品。納品後7日間は無料で不具合対応を行います。',
+      },
+      en: {
+        'header.subtitle': 'Bilingual AI & Workflow Automation',
+        'nav.demo1': 'Demo 1: Ops Automation',
+        'nav.demo2': 'Demo 2: Bilingual LP + AI',
+        'nav.pricing': 'Pricing',
+        'nav.contact': 'How to Order',
+        'nav.cta': 'How to Start',
+        'hero.badge': 'Accepting Projects · Fixed-Scope 3–5 Day Delivery | Japan-Based Bilingual Ops Engineer',
+        'hero.title': 'Stop Losing Leads to Manual Ops.<br class="hidden sm:inline" />Ship Your Google Workspace AI &amp; Bilingual Stack in 3–5 Days.',
+        'hero.desc': 'I build Google Workspace (GAS + AI) automations and native-grade JP/EN booking pages with 24/7 AI concierges—deployed directly inside your own Google account with zero recurring hosting bloat. Test both live front-to-back workflows below.',
+        'hero.cta1': 'Explore B2B Ops Automation ↓',
+        'hero.cta2': 'Explore Bilingual Hospitality LP ↓',
+        'trust.1k': '$0/mo Hosting',
+        'trust.1': 'Serverless GAS & Static Stack',
+        'trust.2k': '100% Client-Owned',
+        'trust.2': 'Runs in Your Google Account',
+        'trust.3k': 'Native JP ↔ EN',
+        'trust.3': 'Built for Cross-Border Ops',
+        'trust.4k': '7-Day Post-Launch Care',
+        'trust.4': 'Walkthrough Video + SOP',
+        'demo1.tag': 'DEMO 01 | WORKFLOW AUTOMATION × AI GUARDRAILS',
+        'demo1.title': 'AI Inquiry Triage, Sheet Ledger &amp; Human-Approved Admin Cockpit',
+        'demo1.subtitle': 'Use Case: High-volume B2B & service teams. Parses messy emails, scores lead urgency, logs structured rows to Google Sheets, drafts a Gmail reply, and alerts Slack. Switch to the Admin Cockpit tab to inspect draft-only safety guardrails, spend caps, and 1-minute staff rules.',
+        'demo1.roi': '18 min manual → 12 sec automated | ~18 hrs saved/month',
+        'demo1.flowLabel': 'Automated Pipeline (Triggered silently on incoming email in production)',
+        'demo1.pipeReady': 'Ready',
+        'demo1.node1': '1. Email / Form In',
+        'demo1.node2': '2. AI Triage & Extract',
+        'demo1.node3': '3. Sheet Ledger Sync',
+        'demo1.node4': '4. Draft & Slack Alert',
+        'demo1.presetLabel': 'Test Inputs:',
+        'demo1.presetJp': '1. JP Remodeling Leak (Urgent)',
+        'demo1.presetEn': '2. Overseas B2B Quote (EN)',
+        'demo1.presetAmbig': '3. Ambiguous Lead (Safety Hold)',
+        'demo1.editHint': '*Edit name, phone, area, or budget in the text box to test live extraction.',
+        'demo1.inputTitle': 'Incoming Email / Web Form Text',
+        'demo1.runBtn': 'Simulate Automated Email Processing',
+        'demo1.runSubNote': '*In production, runs automatically when a new email arrives.',
+        'demo1.pipeTitle': '4 Automated Background Steps',
+        'demo1.step1': '1. Analyze Intent & Urgency',
+        'demo1.step2': '2. Extract Contact, Area & Budget',
+        'demo1.step3': '3. Log to Google Sheets Ledger',
+        'demo1.step4': '4. Save Gmail Draft & Alert Team',
+        'demo1.kpi1Label': 'Hours Saved / Mo',
+        'demo1.kpi2Label': 'Pipeline Value',
+        'demo1.kpi3Label': 'Overdue (>24h)',
+        'demo1.kpi4Label': 'Est. AI Spend (Capped)',
+        'demo1.tab1': '📋 Auto-Triage Ledger (Front)',
+        'demo1.tab2': '🛡️ Admin Cockpit (Safety & Config)',
+        'demo1.csvBtn': 'Export CSV (UTF-8)',
+        'demo1.sheetName': 'Ledger: Inquiry_Auto_Log_2026',
+        'demo1.colCustomer': 'Customer',
+        'demo1.colContact': 'Contact / Area',
+        'demo1.colCat': 'Category',
+        'demo1.colPri': 'Priority',
+        'demo1.colOwner': 'Assignee',
+        'demo1.colBudget': 'Budget',
+        'demo1.colSummary': 'AI Summary',
+        'demo1.colStatus': 'Status',
+        'demo1.opsStatus': 'Status: 200 OK (1m ago) | 1.4s | Est. Cost $0.0008/lead',
+        'demo1.opsFallback': 'Monthly Spend Cap Active | Fallback: Original email kept in Gmail + instant alert',
+        'demo1.copyBtn': 'Copy Reply Draft',
+        'demo1.rationaleLabel': 'AI Rationale:',
+        'demo1.btnGmail': 'Review & Send in Gmail (Human Check)',
+        'demo1.btnForward': 'Forward to Assignee',
+        'demo1.cfgTitle': '1-Minute Staff Config Sheet (Edit & re-run to see live effect)',
+        'demo1.cfgHint': 'No-code spreadsheet cell config',
+        'demo1.cfgKwLabel': 'Priority-A Keywords (comma-separated)',
+        'demo1.cfgOwnerLabel': 'Primary Lead Assignee',
+        'demo1.cfgToneLabel': 'Reply Draft Tone',
+        'demo1.cfgToneStd': 'Polite & Structured (Standard)',
+        'demo1.cfgToneFast': 'Urgent Callback First',
+        'demo1.securityNote': 'Security Note: This showcase runs a client-side simulation with zero external data retention. Production builds deploy inside your own Google Workspace using your own capped API key.',
+        'demo2.tag': 'DEMO 02 | BILINGUAL HOSPITALITY LP + LIVE ADMIN SYNC',
+        'demo2.title': 'Inbound Booking LP + 24/7 AI Concierge &amp; Owner Control Sheet',
+        'demo2.subtitle': 'Model: KOTO MATCHA & DINING (Kyoto). Toggle between Guest View and Owner Admin View at the top of the frame. Changing price, sold-out status, or 7:00 PM availability in the Admin Sheet instantly updates both the LP and the AI Concierge.',
+        'demo2.viewGuest': '👤 Guest LP View (Front)',
+        'demo2.viewAdmin': '⚙️ Owner Admin (Sheet & LINE)',
+        'demo2.strip1': 'Update Menu & FAQ via 1-Row Google Sheet Edit',
+        'demo2.strip2': '$0/mo Static Hosting Option Available',
+        'demo2.strip3': '5-Day Delivery (2 Revisions + 2-min Video SOP)',
+        'admin2.sheetTitle': '1. 1-Row Google Sheet Edit → Instant Guest LP & AI Concierge Sync',
+        'admin2.sheetDesc': 'Toggle menu pricing, sold-out stock, or 7:00 PM table availability here, then switch to Guest View to see the LP and AI replies update live.',
+        'admin2.backToGuest': '👤 Verify Live on Guest LP →',
+        'admin2.cell1Label': 'Cell B2: Matcha Set Price',
+        'admin2.cell2Label': 'Cell C2: Matcha Stock',
+        'admin2.cell3Label': 'Cell D2: 7:00 PM Slot',
+        'admin2.stockOpen': 'Available',
+        'admin2.stockOut': 'SOLD OUT',
+        'admin2.slotOpen': '2 Seats OK',
+        'admin2.slotFull': 'FULL',
+        'admin2.queueTitle': '2. Bilingual Booking Queue & Kitchen Japanese LINE Alert',
+        'admin2.lineTitle': 'Kitchen Staff LINE Group (Auto-Translated EN → JP)',
+        'admin2.replyTitle': '3. 1-Tap Bilingual Guest Reply Generator',
+        'admin2.btnApprove': 'Approve & Draft EN Confirmation',
+        'admin2.btnAlt20': 'Suggest 8:00 PM Alternative (EN)',
+        'admin2.replyEnHead': 'Outgoing English Email Draft:',
+        'admin2.replyJpHead': 'Japanese Translation for Staff:',
+        'admin2.reviewTitle': '4. Google Maps Review 1-Click AI Reply',
+        'admin2.toneWarm': 'Warm Thank-You Tone',
+        'admin2.toneApology': 'Empathetic Recovery Tone',
+        'admin2.btnGenReview': 'Generate EN Reply + JP Translation',
+        'pricing.tag': 'PRICING',
+        'pricing.title': 'Transparent Packages (Fixed Scope, No Surprises)',
+        'pricing.subtitle': 'From single workflow automations to complete bilingual hospitality LPs with owner admin sync.',
+        'pricing.note': 'Hosting is $0/mo on static/GAS stacks; LLM API usage (~$1–$5/mo at 100 leads) stays under your own capped billing. Optional monthly care retainers are only for ongoing tuning/monitoring. Work begins after escrow funding with max 2 revisions agreed upfront.',
+        'contact.tag': 'HOW TO START',
+        'contact.title': 'Simple 3-Step Onboarding (Same-Day Kickoff)',
+        'contact.subtitle': 'Send a 1-line summary of your manual bottleneck (e.g., "Sync Gmail quotes into Google Sheets"). Reach out via Fiverr, Upwork, or direct message to lock scope within 24 hours.',
+        'contact.s1Title': 'Share Target Demo & Pain Point',
+        'contact.s1Desc': 'Message which demo fits closer (Demo 1 Ops Automation or Demo 2 Bilingual LP + Admin) and describe your current workflow.',
+        'contact.s2Title': 'Lock Scope, Timeline & Escrow',
+        'contact.s2Desc': 'We confirm exact deliverables, 2 revisions, and 3–5 day delivery in writing, then start immediately once platform escrow is funded.',
+        'contact.s3Title': 'Delivery + 7-Day Free Care',
+        'contact.s3Desc': 'Delivered tested in your environment with a 2-minute walkthrough video, 1-page SOP, and 7 days of free bug-fix support.',
+      }
+    };
+
+    // ==============================
+    // 2. DEMO 1 DATA, PARSER & ADMIN COCKPIT
+    // ==============================
+    const DEMO1_PRESETS = {
+      jp: `件名：キッチンの水漏れと老朽化について相談（至急）
+株式会社みらいリフォーム ご担当者様
+
+はじめまして、京都市中京区在住の 高橋 健太 と申します。
+築18年の戸建てに住んでおりますが、昨日の夜からキッチンのシンク下で少し水漏れがあり、床が少し浮いてきています。
+ついでに長年使っているシステムキッチンと換気扇も古いため、全面交換のリフォームも検討しています。
+できれば今週中に一度現地調査に来ていただけると助かります。
+
+ご予算は全体で 80万円〜120万円 くらいを想定していますが、内容次第で相談したいです。
+平日の夕方17時以降か、今週土曜の午前中なら在宅しています。
+連絡先：takahashi.k@example.jp / 000-0000-0000`,
+
+      en: `Subject: Urgent Quote Request: Bilingual Operations Portal & Sheet Automation
+Hi OpsCraft Studio team,
+
+My name is Sarah Miller, Operations Manager at Pacific Stay Hospitality (Tokyo / Kyoto).
+We currently manage 14 boutique rental units and receive 80+ guest and vendor inquiries weekly via Gmail and Google Forms.
+Our staff spends 2+ hours every day manually copying inquiries into Google Sheets and writing Japanese/English replies.
+
+We need an automated GAS + AI workflow by next Friday (urgent) to classify urgency, log inquiries into our Sheet, and draft bilingual replies.
+Target budget: $850 - $1,200 USD.
+Contact: s.miller@pacificstay.example.com / +00-0-0000-0000`,
+
+      ambig: `件名：リフォームの件で相談
+お世話になります。
+自宅の件で少し見積りをお願いしたいと思っています。
+いつ頃見に来てもらえますか？
+
+山田`
+    };
+
+    const INITIAL_ROWS_JP = [
+      {
+        customer: '佐藤 美咲 様',
+        contact: '000-0000-0000 / 京都市左京区',
+        category: '浴室リフォーム',
+        priority: 'B',
+        owner: '田中（営業）',
+        budget: '約65万円',
+        summary: 'ユニットバス交換の概算見積依頼（来月施工希望）',
+        status: '下書き承認済',
+        isNew: false
+      },
+      {
+        customer: 'Pacific Stay 様',
+        contact: '+00-0-0000-0000 / 東京都港区',
+        category: '業務自動化相談',
+        priority: 'B',
+        owner: '山本（業務改善）',
+        budget: '約14万円',
+        summary: '週次の請求書PDFを台帳へ自動転記したい相談',
+        status: '商談中',
+        isNew: false
+      }
+    ];
+
+    const INITIAL_ROWS_EN = [
+      {
+        customer: 'David Chen',
+        contact: '+00-0-0000-0000 / Minato, Tokyo',
+        category: 'GAS + AI Workflow',
+        priority: 'B',
+        owner: 'Kenji (Ops Lead)',
+        budget: '$950 USD',
+        summary: 'Weekly vendor invoice PDF-to-Google Sheet logging',
+        status: 'In Review',
+        isNew: false
+      },
+      {
+        customer: 'Misaki Sato',
+        contact: '000-0000-0000 / Sakyo, Kyoto',
+        category: 'Hospitality LP',
+        priority: 'B',
+        owner: 'Yuki (Web)',
+        budget: '$580 USD',
+        summary: 'Bilingual JP/EN booking page + FAQ inquiry routing',
+        status: 'Approved',
+        isNew: false
+      }
+    ];
+
+    let ledgerRows = JSON.parse(JSON.stringify(INITIAL_ROWS_JP));
+    let lastParsedLead = null;
+
+    function updateDemo1TableHeadersForCss() {
+      const table = document.getElementById('demo1-ledger-table');
+      if (globalLang === 'en') {
+        table.style.setProperty('--col-2', '"Contact / Area"');
+        table.style.setProperty('--col-3', '"Category"');
+        table.style.setProperty('--col-4', '"Priority"');
+        table.style.setProperty('--col-5', '"Assignee"');
+        table.style.setProperty('--col-6', '"Budget"');
+        table.style.setProperty('--col-7', '"AI Summary"');
+        table.style.setProperty('--col-8', '"Status"');
+      } else {
+        table.style.setProperty('--col-2', '"連絡先 / エリア"');
+        table.style.setProperty('--col-3', '"種別"');
+        table.style.setProperty('--col-4', '"緊急度"');
+        table.style.setProperty('--col-5', '"担当"');
+        table.style.setProperty('--col-6', '"予算感"');
+        table.style.setProperty('--col-7', '"AI要約"');
+        table.style.setProperty('--col-8', '"状態"');
+      }
+    }
+
+    function loadDemo1Preset(preset) {
+      currentDemo1Preset = preset;
+      document.getElementById('demo1-input').value = DEMO1_PRESETS[preset];
+
+      const btnStyles = {
+        activeBlue: 'rounded-lg border border-blue-600 bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700',
+        activeAmber: 'rounded-lg border border-amber-500 bg-amber-500 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-amber-600',
+        idle: 'rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-100',
+        idleAmber: 'rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900 shadow-sm transition hover:bg-amber-100'
+      };
+
+      document.getElementById('preset-jp-btn').className = preset === 'jp' ? btnStyles.activeBlue : btnStyles.idle;
+      document.getElementById('preset-en-btn').className = preset === 'en' ? btnStyles.activeBlue : btnStyles.idle;
+      document.getElementById('preset-ambig-btn').className = preset === 'ambig' ? btnStyles.activeAmber : btnStyles.idleAmber;
+
+      const parsed = parseInquiryText(DEMO1_PRESETS[preset]);
+      lastParsedLead = parsed;
+      renderAdminCockpit(parsed);
+    }
+
+    function parseInquiryText(text) {
+      const trimmed = text.trim();
+      const isEn = /[a-zA-Z]{4,}/.test(trimmed) && !/[\u3040-\u30ff\u4e00-\u9faf]{5,}/.test(trimmed);
+      const lang = isEn ? 'en' : 'jp';
+
+      // Staff Config from Admin Panel
+      const customKeywords = (document.getElementById('cfg-keywords')?.value || '水漏れ,床が浮,今週中,urgent,asap')
+        .split(',')
+        .map((s) => s.trim().toLowerCase())
+        .filter(Boolean);
+      const customAssignee = document.getElementById('cfg-assignee')?.value.trim() || (lang === 'jp' ? '佐藤（施工管理）' : 'Kenji (Ops Lead)');
+      const tone = document.getElementById('cfg-tone')?.value || 'standard';
+
+      // Customer extraction
+      let customer = lang === 'jp' ? '新規お客様' : 'New B2B Lead';
+      const jpNameMatch = trimmed.match(/([^\s　、。\n]{2,6}\s?[^\s　、。\n]{1,6})\s*と申します/);
+      const enNameMatch = trimmed.match(/My name is\s+([A-Za-z][A-Za-z\s.'-]{2,30}?)(?:,|\.|\n|$)/i);
+      const lastLineMatch = trimmed.split('\n').map((l) => l.trim()).filter(Boolean).pop();
+      if (jpNameMatch) {
+        customer = jpNameMatch[1].trim() + ' 様';
+      } else if (enNameMatch) {
+        customer = enNameMatch[1].trim();
+      } else if (lastLineMatch && lastLineMatch.length <= 12 && !/@|\d/.test(lastLineMatch)) {
+        customer = lang === 'jp' ? lastLineMatch + ' 様' : lastLineMatch;
+      }
+
+      // Phone / Email / Area extraction
+      const emailMatch = trimmed.match(/[\w.+-]+@[\w-]+\.[\w.-]+/);
+      const phoneMatch = trimmed.match(/(?:0\d{1,4}-\d{1,4}-\d{3,4}|\+\d{1,3}-\d{1,4}-\d{3,4}-\d{3,4})/);
+      const jpAreaMatch = trimmed.match(/([^\s　、。\n]{2,6}[都道府県][^\s　、。\n]{1,8}[市区町村]|京都市[^\s　、。\n]{1,6}区|東京都[^\s　、。\n]{1,6}[区市])/);
+      const enAreaMatch = trimmed.match(/\((Tokyo[^)]*|Kyoto[^)]*)\)/i);
+
+      const emailFound = emailMatch ? emailMatch[0] : '';
+      const phoneFound = phoneMatch ? phoneMatch[0] : '';
+      const areaFound = jpAreaMatch ? jpAreaMatch[1] : enAreaMatch ? enAreaMatch[1] : '';
+      const contactDisplay = [phoneFound || emailFound, areaFound].filter(Boolean).join(' / ') || (lang === 'jp' ? '連絡先・住所 未記載' : 'Missing contact/area');
+
+      // Budget extraction
+      let budget = '';
+      const jpBudgetMatch = trimmed.match(/(\d+(?:,\d+)?万円?(?:\s*[〜~\-]\s*\d+(?:,\d+)?万円)?)/);
+      const enBudgetMatch = trimmed.match(/(\$\s?\d[\d,]*(?:\s*[-–~to]+\s*\$?\s?\d[\d,]*)?(?:\s*USD)?)/i);
+      if (jpBudgetMatch) budget = jpBudgetMatch[1].replace(/\s+/g, '');
+      else if (enBudgetMatch) budget = enBudgetMatch[1].trim();
+
+      // Check completeness -> Guardrail for ambiguous/incomplete inputs
+      const missingInfo = [];
+      if (!budget) missingInfo.push(lang === 'jp' ? '予算未記載' : 'Missing budget');
+      if (!areaFound && !phoneFound && !emailFound) missingInfo.push(lang === 'jp' ? '住所/連絡先不明' : 'Missing contact/area');
+      const needsHumanHold = missingInfo.length >= 2 || trimmed.length < 75;
+
+      // Urgency rationale keyword matching
+      const lowerText = trimmed.toLowerCase();
+      const matchedKeywords = customKeywords.filter((kw) => lowerText.includes(kw));
+      let priority = 'B';
+      if (needsHumanHold) {
+        priority = 'HOLD';
+      } else if (matchedKeywords.length > 0) {
+        priority = 'A';
+      } else if (!/(検討|来月|soon|quote)/i.test(trimmed)) {
+        priority = 'C';
+      }
+
+      // Category & Assignee (strictly language-separated)
+      let category = lang === 'en' ? 'GAS + AI Workflow' : '一般リフォーム相談';
+      let owner = customAssignee;
+      if (lang === 'en') {
+        if (/\bLP\b|landing page|website/i.test(trimmed)) category = 'Bilingual LP + AI';
+        else category = 'GAS + AI Workflow';
+        if (owner === '佐藤（施工管理）') owner = 'Kenji (Ops Lead)';
+      } else {
+        if (/キッチン|水漏れ/.test(trimmed)) category = '水回り・キッチン';
+        else if (/外壁|屋根/.test(trimmed)) {
+          category = '外装リフォーム';
+          owner = '鈴木（外装）';
+        } else if (/GAS|Sheet|自動化|LP/i.test(trimmed)) {
+          category = '業務自動化相談';
+        }
+      }
+
+      // Action-focused summary (skip greetings)
+      const meaningfulLines = trimmed
+        .split('\n')
+        .map((l) => l.trim())
+        .filter((l) => l && !/^(件名|Subject|Hi |はじめまして|お世話|株式会社|連絡先|Contact)/i.test(l) && !/と申します/.test(l));
+      const summaryRaw = meaningfulLines.join(' ').replace(/\s+/g, ' ');
+      const summary = summaryRaw.length > 52 ? summaryRaw.slice(0, 52) + '…' : (summaryRaw || (lang === 'jp' ? '詳細確認が必要' : 'Clarification required'));
+
+      return {
+        lang,
+        tone,
+        customer,
+        contactDisplay,
+        phoneFound,
+        emailFound,
+        areaFound,
+        category,
+        priority,
+        owner,
+        budget: budget || (lang === 'jp' ? '未記載' : 'Unspecified'),
+        summary,
+        needsHumanHold,
+        missingInfo,
+        matchedKeywords
+      };
+    }
+
+    function renderSheetTable() {
+      const tbody = document.getElementById('demo1-sheet-body');
+      tbody.innerHTML = '';
+      ledgerRows.forEach((row) => {
+        const tr = document.createElement('tr');
+        tr.className = row.isNew ? 'row-new row-new-anim bg-emerald-50/70' : 'hover:bg-slate-50';
+
+        let priStyle = 'bg-slate-100 text-slate-700 border-slate-200';
+        if (row.priority === 'A') priStyle = 'bg-rose-100 text-rose-800 border-rose-200';
+        else if (row.priority === 'B') priStyle = 'bg-amber-100 text-amber-800 border-amber-200';
+        else if (row.priority === 'HOLD') priStyle = 'bg-amber-200 text-amber-950 border-amber-400';
+
+        const statusBadge =
+          row.priority === 'HOLD'
+            ? 'bg-amber-100 text-amber-900 border border-amber-300'
+            : 'bg-blue-50 text-blue-700';
+
+        const newBadge = row.isNew
+          ? '<span class="ml-1.5 rounded bg-emerald-600 px-1.5 py-0.5 text-[9px] font-extrabold text-white">NEW</span>'
+          : '';
+
+        tr.innerHTML = `
+          <th scope="row" class="whitespace-nowrap border-b border-slate-100 px-3 py-2.5 font-bold text-slate-900">${escapeHtml(row.customer)}${newBadge}</th>
+          <td class="whitespace-nowrap border-b border-slate-100 px-3 py-2.5 text-[11px] text-slate-600">${escapeHtml(row.contact)}</td>
+          <td class="whitespace-nowrap border-b border-slate-100 px-3 py-2.5 text-slate-700">${escapeHtml(row.category)}</td>
+          <td class="whitespace-nowrap border-b border-slate-100 px-3 py-2.5"><span class="inline-flex rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${priStyle}">${escapeHtml(row.priority)}</span></td>
+          <td class="whitespace-nowrap border-b border-slate-100 px-3 py-2.5 text-slate-700">${escapeHtml(row.owner)}</td>
+          <td class="whitespace-nowrap border-b border-slate-100 px-3 py-2.5 font-semibold text-slate-800">${escapeHtml(row.budget)}</td>
+          <td class="border-b border-slate-100 px-3 py-2.5 text-slate-600">${escapeHtml(row.summary)}</td>
+          <td class="whitespace-nowrap border-b border-slate-100 px-3 py-2.5"><span class="rounded px-2 py-0.5 text-[10px] font-bold ${statusBadge}">${escapeHtml(row.status)}</span></td>
+        `;
+        tbody.appendChild(tr);
+      });
+      document.getElementById('demo1-row-count').textContent = `${ledgerRows.length} rows`;
+    }
+
+    function renderAdminCockpit(parsed) {
+      const badge = document.getElementById('demo1-approval-badge');
+      const subjectEl = document.getElementById('demo1-draft-subject');
+      const bodyEl = document.getElementById('demo1-draft-body');
+      const chipsEl = document.getElementById('demo1-rationale-chips');
+      const notifyHeader = document.getElementById('demo1-notify-header');
+      const notifyBubble = document.getElementById('demo1-notify-bubble');
+      document.getElementById('demo1-action-feedback').textContent = '';
+
+      // Rationale chips
+      chipsEl.innerHTML = '';
+      if (parsed.needsHumanHold) {
+        parsed.missingInfo.forEach((m) => {
+          const span = document.createElement('span');
+          span.className = 'rounded bg-amber-100 px-2 py-0.5 font-bold text-amber-900 border border-amber-300';
+          span.textContent = m;
+          chipsEl.appendChild(span);
+        });
+      } else if (parsed.matchedKeywords.length > 0) {
+        parsed.matchedKeywords.forEach((kw) => {
+          const span = document.createElement('span');
+          span.className = 'rounded bg-rose-100 px-2 py-0.5 font-bold text-rose-800 border border-rose-200';
+          span.textContent = `${parsed.lang === 'jp' ? '検知' : 'Matched'}: "${kw}"`;
+          chipsEl.appendChild(span);
+        });
+      } else {
+        const span = document.createElement('span');
+        span.className = 'rounded bg-slate-200 px-2 py-0.5 font-bold text-slate-700';
+        span.textContent = parsed.lang === 'jp' ? '通常見積案件' : 'Standard Inquiry';
+        chipsEl.appendChild(span);
+      }
+
+      if (parsed.needsHumanHold) {
+        badge.className = 'rounded-full bg-amber-200 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-950';
+        badge.textContent = parsed.lang === 'jp' ? '自動返信保留（要人間確認）' : 'Held for Human Review';
+      } else {
+        badge.className = 'rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-900';
+        badge.textContent = parsed.lang === 'jp' ? '人間承認待ち（誤送信ゼロ）' : 'Draft Ready (Human Approval)';
+      }
+
+      if (parsed.lang === 'jp') {
+        if (parsed.needsHumanHold) {
+          subjectEl.textContent = `Re: お問い合わせ確認のお願い（${parsed.customer}）`;
+          bodyEl.textContent = `${parsed.customer}
+
+お世話になっております。株式会社みらいリフォームでございます。
+ご連絡ありがとうございます。
+
+[※要確認：対象箇所・ご住所・ご連絡先お電話番号が未記載のため、AIが自動送信を保留し確認用ヒアリング文を挿入しました]
+
+正確なお見積り・現地調査のご案内を差し上げたいため、差し支えなければ以下をお知らせいただけますでしょうか。
+1. ご希望のリフォーム箇所・お困りの症状
+2. 現場のご住所（市区町村まで）と日中のご連絡先お電話番号
+3. ご希望の現地調査候補日時
+
+お手数ですが、ご確認のほどよろしくお願いいたします。`;
+        } else {
+          const urgentLine =
+            parsed.priority === 'A'
+              ? `【至急対応のご案内】\n水漏れ・床浮きのご状況とのことですので、もし水漏れが続く場合はシンク下の止水栓を時計回りに回してお止めいただけますと安心です。\n担当の「${parsed.owner}」より、本日17時以降に頂戴したお電話番号（${parsed.phoneFound || '登録番号'}）へ直接お電話にて現地調査の日程をご相談いたします。`
+              : `担当の「${parsed.owner}」にて内容を確認のうえ、本日中に現地調査の日程をご連絡いたします。`;
+          const toneClosing = parsed.tone === 'fast' ? '取り急ぎ、本日中にお電話差し上げますのでよろしくお願いいたします。' : '引き続きどうぞよろしくお願いいたします。';
+          subjectEl.textContent = `Re: 【株式会社みらいリフォーム】現地調査・お見積りのご連絡（${parsed.customer}）`;
+          bodyEl.textContent = `${parsed.customer}
+
+お世話になっております。株式会社みらいリフォームでございます。
+この度は「${parsed.category}」についてお問い合わせいただき、誠にありがとうございます。
+
+${urgentLine}
+
+■ 自動整理された受付内容
+・現場エリア：${parsed.areaFound || '確認中'}
+・ご想定予算：${parsed.budget}
+・優先度判定：${parsed.priority}
+
+${toneClosing}
+――――――――――――――
+株式会社みらいリフォーム（担当：${parsed.owner}）`;
+        }
+
+        notifyHeader.textContent = '現場スタッフ向け LINE通知イメージ';
+        notifyBubble.innerHTML = `
+          <div class="rounded-2xl rounded-tl-sm bg-white p-3 text-xs leading-relaxed text-slate-800 shadow-sm">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-1.5">
+              <span class="font-extrabold ${parsed.needsHumanHold ? 'text-amber-700' : parsed.priority === 'A' ? 'text-rose-700' : 'text-blue-700'}">
+                ${parsed.needsHumanHold ? '⚠️ 要人間確認（情報不足保留）' : `🚨 緊急度${escapeHtml(parsed.priority)} 新規案件`}
+              </span>
+              <span class="text-[10px] text-slate-400">今すぐ</span>
+            </div>
+            <div class="mt-2 space-y-1">
+              <div><strong>顧客：</strong>${escapeHtml(parsed.customer)}</div>
+              <div><strong>連絡/場所：</strong>${escapeHtml(parsed.contactDisplay)}</div>
+              <div><strong>予算感：</strong>${escapeHtml(parsed.budget)} ｜ <strong>担当：</strong>${escapeHtml(parsed.owner)}</div>
+              <div class="rounded bg-slate-50 p-1.5 text-[11px] text-slate-600">${escapeHtml(parsed.summary)}</div>
+            </div>
+            <div class="mt-2 text-[11px] font-bold text-emerald-700">→ スプレッドシート記帳＆Gmail下書き準備完了</div>
+          </div>
+        `;
+      } else {
+        subjectEl.textContent = `Re: Your ${parsed.category} Inquiry — OpsCraft Studio`;
+        bodyEl.textContent = `Dear ${parsed.customer},
+
+Thank you for contacting OpsCraft Studio regarding your ${parsed.category} requirements.
+We have logged your inquiry (${parsed.budget}) and assigned ${parsed.owner} to review it.
+
+${parsed.priority === 'A' ? 'Given your urgent timeline, we have flagged this Priority A and prepared a 3–5 day rollout proposal inside your Google Workspace account.' : 'We will share a fixed-scope milestone plan and timeline shortly.'}
+
+Key Details Logged:
+- Contact / Area: ${parsed.contactDisplay}
+- Category: ${parsed.category} (Priority ${parsed.priority})
+- Target Budget: ${parsed.budget}
+
+Best regards,
+${parsed.owner} | OpsCraft Studio`;
+
+        notifyHeader.textContent = 'Team Slack Alert Card Preview';
+        notifyBubble.innerHTML = `
+          <div class="rounded-xl border border-slate-200 border-l-4 border-l-blue-600 bg-white p-3 text-xs leading-relaxed text-slate-800 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="font-extrabold text-slate-900">#leads-triage · Priority ${escapeHtml(parsed.priority)}</span>
+              <span class="text-[10px] text-slate-400">Just now</span>
+            </div>
+            <div class="mt-1.5 space-y-1 text-[11px]">
+              <div><strong>Client:</strong> ${escapeHtml(parsed.customer)} (${escapeHtml(parsed.contactDisplay)})</div>
+              <div><strong>Category:</strong> ${escapeHtml(parsed.category)} | <strong>Budget:</strong> ${escapeHtml(parsed.budget)}</div>
+              <div><strong>Assignee:</strong> ${escapeHtml(parsed.owner)}</div>
+            </div>
+            <div class="mt-2 text-[11px] font-bold text-blue-700">→ Sheet logged &amp; Gmail draft ready for human review</div>
+          </div>
+        `;
+      }
+    }
+
+    function setFlowVisual(stepIndex) {
+      for (let i = 1; i <= 4; i++) {
+        const node = document.getElementById(`flow-node-${i}`);
+        const step = document.getElementById(`pipe-step-${i}`);
+        const badge = step.querySelector('.pipe-badge');
+        const line = i <= 3 ? document.getElementById(`flow-line-${i}`) : null;
+
+        if (i < stepIndex) {
+          node.className = 'rounded-xl border border-emerald-400 bg-emerald-50 px-3 py-2 text-center text-xs font-bold text-emerald-800 transition';
+          step.className = 'flex items-center justify-between rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 font-semibold text-emerald-800 transition';
+          badge.textContent = 'OK';
+          if (line) {
+            line.classList.remove('is-active', 'text-slate-300', 'text-blue-600');
+            line.classList.add('text-emerald-500');
+          }
+        } else if (i === stepIndex) {
+          node.className = 'rounded-xl border border-blue-500 bg-blue-50 px-3 py-2 text-center text-xs font-bold text-blue-800 shadow-sm transition';
+          step.className = 'flex items-center justify-between rounded-lg border border-blue-400 bg-blue-50 px-2.5 py-1.5 font-semibold text-blue-800 transition';
+          badge.textContent = 'RUN...';
+          if (line) {
+            line.classList.remove('text-slate-300', 'text-emerald-500');
+            line.classList.add('is-active', 'text-blue-600');
+          }
+        } else {
+          node.className = 'rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-center text-xs font-bold text-slate-700 transition';
+          step.className = 'flex items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-slate-500 transition';
+          badge.textContent = '—';
+          if (line) {
+            line.classList.remove('is-active', 'text-blue-600', 'text-emerald-500');
+            line.classList.add('text-slate-300');
+          }
+        }
+      }
+    }
+
+    function runDemo1Pipeline() {
+      if (demo1Running) return;
+      demo1Running = true;
+      const runBtn = document.getElementById('demo1-run-btn');
+      const statusEl = document.getElementById('demo1-pipe-status');
+      const flowBadge = document.getElementById('demo1-flow-badge');
+      runBtn.disabled = true;
+
+      const runningTxt = globalLang === 'jp' ? '実行中...' : 'Running...';
+      statusEl.textContent = runningTxt;
+      statusEl.className = 'font-bold text-blue-600';
+      flowBadge.textContent = runningTxt;
+      flowBadge.className = 'rounded-full bg-blue-100 px-2.5 py-0.5 text-blue-800 font-bold';
+
+      const parsed = parseInquiryText(document.getElementById('demo1-input').value);
+      lastParsedLead = parsed;
+
+      setFlowVisual(1);
+      setTimeout(() => setFlowVisual(2), 450);
+      setTimeout(() => setFlowVisual(3), 900);
+      setTimeout(() => setFlowVisual(4), 1350);
+      setTimeout(() => {
+        setFlowVisual(5);
+        ledgerRows.forEach((r) => (r.isNew = false));
+        const rowStatus = parsed.needsHumanHold
+          ? (parsed.lang === 'jp' ? '自動返信保留（要確認）' : 'Held (Human Review)')
+          : (parsed.lang === 'jp' ? '下書き作成済' : 'Draft Ready');
+
+        ledgerRows.unshift({
+          customer: parsed.customer,
+          contact: parsed.contactDisplay,
+          category: parsed.category,
+          priority: parsed.priority,
+          owner: parsed.owner,
+          budget: parsed.budget,
+          summary: parsed.summary,
+          status: rowStatus,
+          isNew: true
+        });
+        renderSheetTable();
+        renderAdminCockpit(parsed);
+
+        // Update 4-KPI Bar slightly to reflect live run
+        document.getElementById('demo1-kpi-hours').textContent = '12.9h';
+        document.getElementById('demo1-kpi-spend').textContent = globalLang === 'jp' ? '約¥181' : '$1.85';
+
+        const doneTxt = globalLang === 'jp' ? '完了 (1.8秒)' : 'Done (1.8s)';
+        statusEl.textContent = doneTxt;
+        statusEl.className = 'font-bold text-emerald-600';
+        flowBadge.textContent = doneTxt;
+        flowBadge.className = 'rounded-full bg-emerald-100 px-2.5 py-0.5 text-emerald-800 font-bold';
+        runBtn.disabled = false;
+        demo1Running = false;
+      }, 1850);
+    }
+
+    function switchDemo1Tab(tab) {
+      const sheetPanel = document.getElementById('demo1-panel-sheet');
+      const adminPanel = document.getElementById('demo1-panel-admin');
+      const sheetBtn = document.getElementById('demo1-tab-sheet');
+      const adminBtn = document.getElementById('demo1-tab-admin');
+      if (tab === 'sheet') {
+        sheetPanel.classList.remove('hidden');
+        adminPanel.classList.add('hidden');
+        sheetBtn.className = 'whitespace-nowrap rounded-lg bg-slate-900 px-3 py-2 text-xs font-bold text-white transition';
+        adminBtn.className = 'whitespace-nowrap rounded-lg bg-slate-100 px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-slate-200';
+      } else {
+        sheetPanel.classList.add('hidden');
+        adminPanel.classList.remove('hidden');
+        adminBtn.className = 'whitespace-nowrap rounded-lg bg-slate-900 px-3 py-2 text-xs font-bold text-white transition';
+        sheetBtn.className = 'whitespace-nowrap rounded-lg bg-slate-100 px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-slate-200';
+      }
+    }
+
+    function triggerDemo1ApprovalAction(action) {
+      const el = document.getElementById('demo1-action-feedback');
+      if (action === 'gmail') {
+        el.textContent = globalLang === 'jp' ? '✓ Gmail下書き画面で最終確認・送信を実行しました' : '✓ Opened in Gmail for final human send';
+      } else {
+        el.textContent = globalLang === 'jp' ? '✓ 担当者LINEへ現場詳細を転送しました' : '✓ Forwarded lead brief to assignee';
+      }
+    }
+
+    function copyDemo1Draft() {
+      const subject = document.getElementById('demo1-draft-subject').textContent;
+      const body = document.getElementById('demo1-draft-body').textContent;
+      navigator.clipboard?.writeText(`${subject}\n\n${body}`).then(() => {
+        const label = document.getElementById('demo1-copy-text');
+        const orig = label.textContent;
+        label.textContent = globalLang === 'jp' ? 'コピー済！' : 'Copied!';
+        setTimeout(() => { label.textContent = orig; }, 1500);
+      });
+    }
+
+    function downloadDemo1Csv() {
+      const headers = ['Customer', 'Contact_Area', 'Category', 'Priority', 'Assignee', 'Budget', 'AI_Summary', 'Status'];
+      const esc = (v) => `"${String(v).replace(/"/g, '""')}"`;
+      const lines = [headers.join(',')];
+      ledgerRows.forEach((r) => {
+        lines.push([r.customer, r.contact, r.category, r.priority, r.owner, r.budget, r.summary, r.status].map(esc).join(','));
+      });
+      const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'opscraft_inquiry_ledger.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // ==============================
+    // 3. DEMO 2: KOTO MATCHA & LIVE ADMIN SYNC
+    // ==============================
+    const adminStoreState = {
+      matchaPrice: 3800,
+      matchaSoldOut: false,
+      slot1900Full: false
+    };
+
+    const adminBookings = [
+      {
+        id: 'bk-1',
+        name: 'Alex Mercer',
+        email: 'alex.mercer@example.com',
+        date: '2026-12-18',
+        time: '19:00',
+        guests: '2',
+        dietary: 'severe',
+        notes: 'Severe peanut allergy (anaphylaxis risk). Also 1 vegan guest.',
+        notesJp: 'ピーナッツの重度アレルギー（アナフィラキシーの危険あり）。同伴1名はヴィーガン。'
+      }
+    ];
+    let selectedBookingId = 'bk-1';
+
+    const REVIEW_SAMPLES = [
+      {
+        quote: '"Unforgettable matcha ceremony in Kyoto! The vegan kaiseki was deeply flavorful and the staff explained every allergen clearly in English." — Emily R. (★★★★★)',
+        warmEn: 'Dear Emily, thank you so much for your kind words! We are delighted you enjoyed our stone-milled Uji matcha and plant-based kaiseki. Our team works hard to ensure safe, transparent allergen care for every guest. We look forward to welcoming you back in Kyoto!',
+        warmJp: '訳：エミリー様、温かいお言葉をありがとうございます！石臼挽き宇治抹茶とヴィーガン懐石をお楽しみいただけて光栄です。アレルゲン対応も安心していただけて何よりです。京都へお越しの際はぜひまたお立ち寄りください。',
+        apologyEn: 'Dear Emily, thank you for visiting us and sharing your feedback! We are glad you enjoyed the flavors, and we always strive to make every step of the experience even smoother. Hope to welcome you again soon!',
+        apologyJp: '訳：エミリー様、ご来店とご感想をありがとうございます。お味をご満足いただけて嬉しく思うとともに、さらに心地よい体験をお届けできるよう努めてまいります。またのお越しをお待ちしております。'
+      },
+      {
+        quote: '"The Uji matcha and yuba dishes were delicious, though we waited about 20 minutes past our reservation time because it was busy." — Mark T. (★★★☆☆)',
+        warmEn: 'Dear Mark, thank you for dining with us and enjoying our Uji matcha and yuba course! We truly appreciate your patience during our peak dinner hour and have adjusted our table pacing so future visits feel effortless.',
+        warmJp: '訳：マーク様、ご来店と抹茶・湯葉コースへの高評価をありがとうございます。ピーク時間帯にお待たせしてしまい恐縮ですが、よりスムーズにご案内できるよう席回転の改善を進めております。',
+        apologyEn: 'Dear Mark, thank you for your honest feedback, and we sincerely apologize for the 20-minute wait past your booking time. We are reviewing our evening seating buffer with our team. On your next visit, please let our staff know so we can greet you with a complimentary seasonal tea.',
+        apologyJp: '訳：マーク様、率直なご指摘をありがとうございます。ご予約時間から20分ほどお待たせしてしまい誠に申し訳ございません。ディナー帯の席間隔を見直しております。次回ご来店時は季節のウェルカムティーをご用意いたします。'
+      }
+    ];
+    let currentReviewIndex = 0;
+
+    const STORE_DICT = {
+      jp: {
+        subbrand: 'Kyoto Higashiyama｜抹茶体験・和モダン茶寮',
+        langLabel: 'JP / EN 切替中：日本語',
+        navReserve: '空席確認・予約',
+        eyebrow: 'KYOTO PLANT-BASED SANCTUARY · BILINGUAL HOSPITALITY',
+        heroTitle: '一服の濃茶に、京都の静寂を。<br />完全植物性・アレルゲン明記の和モダン茶寮。',
+        heroDesc: '石臼挽きの宇治一番茶と京野菜の精進懐石を、日本語でも英語でも迷わずお楽しみいただけます。24時間AIコンシェルジュが空席確認からアレルギー相談まで即座にご案内します。',
+        hoursBadge: '営業時間：11:00 - 21:30（水曜定休）',
+        stationBadge: '祇園四条駅 徒歩4分',
+        cardTitle: '本日のご案内状況',
+        cardStatus: '予約受付中',
+        slot1Label: 'ランチ御膳（11:30〜14:30）',
+        slot1Val: '残席わずか',
+        slot2Label: '茶道＆抹茶体験（15:00〜17:30）',
+        slot2Val: '空きあり',
+        slot3Label: 'ディナーコース（19:00〜）',
+        menuHeading: '看板メニュー・体験コース',
+        menuNote: '税込・日英アレルゲン対応表完備',
+        m1Title: '石臼挽き濃茶＆季節の和菓子セット',
+        m1Desc: '宇治一番茶を店主が目の前で点てる45分の体験。英語解説カード付き。',
+        m2Title: '京野菜と湯葉のヴィーガン懐石御膳',
+        m2Desc: '動物性だし不使用。ナッツフリー・グルテンフリー調整も承ります。',
+        m3Title: '夜の玉露ペアリング・テイスティング',
+        m3Desc: '水出し玉露・ほうじ茶と旬の精進おつまみ5品の大人向けナイトコース。',
+        resTitle: 'Web予約リクエスト',
+        resToast: 'AI店長が自動入力しました',
+        lblDate: 'ご来店日',
+        lblTime: '時間',
+        lblGuests: '人数',
+        lblName: 'お名前',
+        lblEmail: 'メールアドレス（必須）',
+        lblDietary: '食事制限・アレルギー区分',
+        dietNone: '特になし',
+        dietVegan: 'ヴィーガン / 宗教上の制限',
+        dietSevere: '重度アレルギー（命に関わる制限）',
+        lblNotes: '具体的なアレルゲン・ご要望',
+        btnSubmit: '空席確認・予約を申し込む',
+        accessTitle: 'アクセス＆営業時間',
+        accessBody: '京都市東山区〇〇町12-3（京阪「祇園四条駅」7番出口より徒歩4分）／ 11:00〜21:30（L.O. 20:45・水曜定休）／ 英語スタッフ常駐・クレジットカード＆主要QR決済対応',
+        chatTitle: '24時間 AIコンシェルジュ',
+        chatSub: '● オンライン｜日英即答・管理シート連動',
+        chipsLabel: 'ワンタップ質問：',
+        chatPlaceholder: '空席・ヴィーガン・駅からのアクセスなどを質問...',
+        chatSend: '送信',
+        welcome: 'いらっしゃいませ！KOTO MATCHA & DINING のAIコンシェルジュです。お席の空き状況、ヴィーガン/アレルギー対応、駅からの道順など何でもお聞きください。',
+        chips: [
+          { text: '今日19時に2名空いてる？' },
+          { text: 'ヴィーガン・グルテンフリー対応は？' },
+          { text: '最寄駅からのアクセスは？' }
+        ],
+        modalTitle: '店舗オーナー・厨房への予約通知イメージ',
+        modalDesc: 'お客様がフォーム送信すると、店主管理画面の予約台帳へ即追加され、厨房スタッフのLINEへ日本語・アレルゲン警告付きで自動通知されます。',
+        modalAdminBtn: '店主管理画面で確認する',
+        modalClose: '閉じる'
+      },
+      en: {
+        subbrand: 'Kyoto Higashiyama | Matcha Experience & Modern Dining',
+        langLabel: 'Lang: English (Switch to JP)',
+        navReserve: 'Reserve Table',
+        eyebrow: 'KYOTO PLANT-BASED SANCTUARY · BILINGUAL HOSPITALITY',
+        heroTitle: 'Stone-Milled Uji Matcha &amp;<br />Seasonal Kyoto Vegan Dining.',
+        heroDesc: 'Step into a quiet Kyoto sanctuary. Enjoy freshly whisked ceremonial matcha and plant-based kaiseki with clear English allergen charts and instant 24/7 AI Concierge booking.',
+        hoursBadge: 'Hours: 11:00 AM - 9:30 PM (Closed Wed)',
+        stationBadge: '4 min walk from Gion-Shijo Sta.',
+        cardTitle: "Today's Availability",
+        cardStatus: 'Booking Open',
+        slot1Label: 'Lunch Kaiseki (11:30 AM–2:30 PM)',
+        slot1Val: 'Few Seats Left',
+        slot2Label: 'Tea Ceremony (3:00 PM–5:30 PM)',
+        slot2Val: 'Available',
+        slot3Label: 'Evening Course (7:00 PM)',
+        menuHeading: 'Signature Menus & Experiences',
+        menuNote: 'Tax included · Bilingual JP/EN Allergen Chart',
+        m1Title: 'Stone-Milled Koicha & Seasonal Wagashi',
+        m1Desc: '45-min guided ceremonial matcha whisked table-side with English tasting notes.',
+        m2Title: 'Kyoto Vegetable & Yuba Vegan Kaiseki',
+        m2Desc: '100% plant-based dashi. Nut-free and gluten-free adjustments available.',
+        m3Title: 'Evening Gyokuro & Tea Pairing Course',
+        m3Desc: 'Cold-brew gyokuro & roasted hojicha flight paired with 5 seasonal plant-based otsumami (small plates).',
+        resTitle: 'Table Reservation Request',
+        resToast: 'Auto-filled by AI Concierge',
+        lblDate: 'Date',
+        lblTime: 'Time',
+        lblGuests: 'Guests',
+        lblName: 'Your Name',
+        lblEmail: 'Email Address (Required)',
+        lblDietary: 'Dietary / Allergy Category',
+        dietNone: 'None',
+        dietVegan: 'Vegan / Religious Preference',
+        dietSevere: 'Severe Food Allergy (Life-Threatening)',
+        lblNotes: 'Specific Allergens / Notes',
+        btnSubmit: 'Request Table Reservation',
+        accessTitle: 'Access & Hours',
+        accessBody: '12-3 Higashiyama, Kyoto (4 min walk from Keihan Gion-Shijo Sta. Exit 7) / Open 11:00 AM–9:30 PM (Last Order 8:45 PM, Closed Wed) / English-speaking staff & major cards accepted.',
+        chatTitle: '24/7 AI Concierge',
+        chatSub: '● Online | Live JP/EN + Sheet Inventory Sync',
+        chipsLabel: '1-Tap Questions:',
+        chatPlaceholder: 'Ask about 7:00 PM tables, vegan menu, or directions...',
+        chatSend: 'Send',
+        welcome: 'Welcome to KOTO MATCHA & DINING! Ask me about table availability, vegan/allergen care, or directions from Gion-Shijo Station.',
+        chips: [
+          { text: 'Table for 2 at 7:00 PM today?' },
+          { text: 'Vegan / Gluten-free options?' },
+          { text: 'How do I get there from the station?' }
+        ],
+        modalTitle: 'Owner & Kitchen Alert Preview',
+        modalDesc: 'Submitting adds this booking to the Owner Admin queue and sends an instant Japanese LINE alert (with allergen warnings) to the kitchen team.',
+        modalAdminBtn: 'View in Owner Admin',
+        modalClose: 'Close'
+      }
+    };
+
+    function syncStoreUiWithAdminState(flashTarget) {
+      const priceEl = document.getElementById('menu-1-price');
+      priceEl.textContent = `¥${adminStoreState.matchaPrice.toLocaleString()}`;
+
+      const soldOutBadge = document.getElementById('menu-1-soldout-badge');
+      const card1 = document.getElementById('menu-card-1');
+      if (adminStoreState.matchaSoldOut) {
+        soldOutBadge.textContent = storeLang === 'jp' ? '本日完売 SOLD OUT' : 'SOLD OUT TODAY';
+        soldOutBadge.classList.remove('hidden');
+        card1.classList.add('opacity-80');
+      } else {
+        soldOutBadge.classList.add('hidden');
+        card1.classList.remove('opacity-80');
+      }
+
+      const slot3El = document.getElementById('store-slot-3-val');
+      if (adminStoreState.slot1900Full) {
+        slot3El.textContent = storeLang === 'jp' ? '19:00 満席（20:00〜可）' : '7:00 PM FULL (8:00 PM OK)';
+        slot3El.className = 'font-bold text-rose-300';
+      } else {
+        slot3El.textContent = storeLang === 'jp' ? '残2席 OK' : '2 Seats Open';
+        slot3El.className = 'font-bold text-emerald-300';
+      }
+
+      if (flashTarget) {
+        const el = document.getElementById(flashTarget);
+        if (el) {
+          el.classList.remove('sync-flash');
+          void el.offsetWidth;
+          el.classList.add('sync-flash');
+        }
+      }
+    }
+
+    function applyStoreLang(lang) {
+      storeLang = lang;
+      const d = STORE_DICT[lang];
+      document.getElementById('store-subbrand').textContent = d.subbrand;
+      document.getElementById('store-lang-label').textContent = d.langLabel;
+      document.getElementById('store-nav-reserve').textContent = d.navReserve;
+      document.getElementById('store-hero-eyebrow').textContent = d.eyebrow;
+      document.getElementById('store-hero-title').innerHTML = d.heroTitle;
+      document.getElementById('store-hero-desc').innerHTML = d.heroDesc;
+      document.getElementById('store-hours-badge').textContent = d.hoursBadge;
+      document.getElementById('store-station-badge').textContent = d.stationBadge;
+      document.getElementById('store-card-title').textContent = d.cardTitle;
+      document.getElementById('store-card-status').textContent = d.cardStatus;
+      document.getElementById('store-slot-1-label').textContent = d.slot1Label;
+      document.getElementById('store-slot-1-val').textContent = d.slot1Val;
+      document.getElementById('store-slot-2-label').textContent = d.slot2Label;
+      document.getElementById('store-slot-2-val').textContent = d.slot2Val;
+      document.getElementById('store-slot-3-label').textContent = d.slot3Label;
+      document.getElementById('store-menu-heading').textContent = d.menuHeading;
+      document.getElementById('store-menu-note').textContent = d.menuNote;
+      document.getElementById('menu-1-title').textContent = d.m1Title;
+      document.getElementById('menu-1-desc').textContent = d.m1Desc;
+      document.getElementById('menu-2-title').textContent = d.m2Title;
+      document.getElementById('menu-2-desc').textContent = d.m2Desc;
+      document.getElementById('menu-3-title').textContent = d.m3Title;
+      document.getElementById('menu-3-desc').textContent = d.m3Desc;
+      document.getElementById('store-res-title').textContent = d.resTitle;
+      document.getElementById('store-res-toast').textContent = d.resToast;
+      document.getElementById('lbl-res-date').textContent = d.lblDate;
+      document.getElementById('lbl-res-time').textContent = d.lblTime;
+      document.getElementById('lbl-res-guests').textContent = d.lblGuests;
+      document.getElementById('lbl-res-name').textContent = d.lblName;
+      document.getElementById('lbl-res-email').textContent = d.lblEmail;
+      document.getElementById('lbl-res-dietary').textContent = d.lblDietary;
+      document.getElementById('opt-diet-none').textContent = d.dietNone;
+      document.getElementById('opt-diet-vegan').textContent = d.dietVegan;
+      document.getElementById('opt-diet-severe').textContent = d.dietSevere;
+      document.getElementById('lbl-res-notes').textContent = d.lblNotes;
+      document.getElementById('btn-res-submit').textContent = d.btnSubmit;
+      document.getElementById('store-access-title').textContent = d.accessTitle;
+      document.getElementById('store-access-body').textContent = d.accessBody;
+      document.getElementById('ai-chat-title').textContent = d.chatTitle;
+      document.getElementById('ai-chat-sub').textContent = d.chatSub;
+      document.getElementById('ai-chips-label').textContent = d.chipsLabel;
+      document.getElementById('ai-chat-input').placeholder = d.chatPlaceholder;
+      document.getElementById('ai-chat-send').textContent = d.chatSend;
+      document.getElementById('modal-title').textContent = d.modalTitle;
+      document.getElementById('modal-desc').textContent = d.modalDesc;
+      document.getElementById('modal-admin-btn').textContent = d.modalAdminBtn;
+      document.getElementById('modal-close-btn').textContent = d.modalClose;
+
+      syncStoreUiWithAdminState();
+      renderAiChips();
+      resetAiWelcome();
+      updateHeroMotionLabel();
+    }
+
+    function toggleStoreLang() {
+      storeLangOverridden = true;
+      applyStoreLang(storeLang === 'jp' ? 'en' : 'jp');
+    }
+
+    function updateHeroMotionLabel() {
+      const label = document.getElementById('hero-motion-label');
+      if (heroMotionPlaying) {
+        label.textContent = storeLang === 'jp' ? '⏸ 背景モーション停止' : '⏸ Pause Motion';
+      } else {
+        label.textContent = storeLang === 'jp' ? '▶ 背景モーション再生' : '▶ Play Motion';
+      }
+    }
+
+    function toggleHeroMotion() {
+      heroMotionPlaying = !heroMotionPlaying;
+      const img = document.getElementById('koto-hero-img');
+      if (heroMotionPlaying) {
+        img.classList.add('is-playing');
+      } else {
+        img.classList.remove('is-playing');
+      }
+      updateHeroMotionLabel();
+    }
+
+    function switchDemo2View(view) {
+      demo2CurrentView = view;
+      const guestView = document.getElementById('demo2-guest-view');
+      const adminView = document.getElementById('demo2-admin-view');
+      const guestBtn = document.getElementById('demo2-view-guest-btn');
+      const adminBtn = document.getElementById('demo2-view-admin-btn');
+
+      if (view === 'guest') {
+        adminView.classList.add('hidden');
+        guestView.classList.remove('hidden');
+        guestView.classList.add('view-entering');
+        requestAnimationFrame(() => guestView.classList.remove('view-entering'));
+        guestBtn.className = 'rounded-lg bg-white px-3 py-1.5 text-xs font-extrabold text-matcha-900 shadow-sm transition';
+        adminBtn.className = 'rounded-lg px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:bg-white/60';
+        syncStoreUiWithAdminState('menu-card-1');
+        if (adminStoreState.slot1900Full) {
+          syncStoreUiWithAdminState('store-avail-card');
+        }
+      } else {
+        guestView.classList.add('hidden');
+        adminView.classList.remove('hidden');
+        adminView.classList.add('view-entering');
+        requestAnimationFrame(() => adminView.classList.remove('view-entering'));
+        adminBtn.className = 'rounded-lg bg-white px-3 py-1.5 text-xs font-extrabold text-matcha-900 shadow-sm transition';
+        guestBtn.className = 'rounded-lg px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:bg-white/60';
+        renderAdminBookings();
+      }
+    }
+
+    // Admin Sheet Controllers
+    function showAdminSyncBanner() {
+      const banner = document.getElementById('admin2-sync-banner');
+      banner.textContent =
+        globalLang === 'jp'
+          ? '✓ 表LPとAIコンシェルジュの回答へ即時反映しました。「👤 お客様画面」でご確認いただけます。'
+          : '✓ Synced to Guest LP and AI Concierge. Switch to Guest LP View to verify live.';
+      banner.classList.remove('hidden');
+    }
+
+    function setAdminPrice(price) {
+      adminStoreState.matchaPrice = price;
+      document.getElementById('btn-price-3800').className =
+        price === 3800
+          ? 'flex-1 rounded-lg bg-matcha-700 py-1.5 text-xs font-bold text-white'
+          : 'flex-1 rounded-lg border border-slate-300 bg-white py-1.5 text-xs font-bold text-slate-700';
+      document.getElementById('btn-price-4500').className =
+        price === 4500
+          ? 'flex-1 rounded-lg bg-matcha-700 py-1.5 text-xs font-bold text-white'
+          : 'flex-1 rounded-lg border border-slate-300 bg-white py-1.5 text-xs font-bold text-slate-700';
+      syncStoreUiWithAdminState();
+      showAdminSyncBanner();
+    }
+
+    function setAdminSoldOut(isSoldOut) {
+      adminStoreState.matchaSoldOut = isSoldOut;
+      document.getElementById('btn-stock-open').className = !isSoldOut
+        ? 'flex-1 rounded-lg bg-matcha-700 py-1.5 text-xs font-bold text-white'
+        : 'flex-1 rounded-lg border border-slate-300 bg-white py-1.5 text-xs font-bold text-slate-700';
+      document.getElementById('btn-stock-soldout').className = isSoldOut
+        ? 'flex-1 rounded-lg bg-rose-600 py-1.5 text-xs font-bold text-white'
+        : 'flex-1 rounded-lg border border-slate-300 bg-white py-1.5 text-xs font-bold text-slate-700';
+      syncStoreUiWithAdminState();
+      showAdminSyncBanner();
+    }
+
+    function setAdminSlotFull(isFull) {
+      adminStoreState.slot1900Full = isFull;
+      document.getElementById('btn-slot-open').className = !isFull
+        ? 'flex-1 rounded-lg bg-matcha-700 py-1.5 text-xs font-bold text-white'
+        : 'flex-1 rounded-lg border border-slate-300 bg-white py-1.5 text-xs font-bold text-slate-700';
+      document.getElementById('btn-slot-full').className = isFull
+        ? 'flex-1 rounded-lg bg-rose-600 py-1.5 text-xs font-bold text-white'
+        : 'flex-1 rounded-lg border border-slate-300 bg-white py-1.5 text-xs font-bold text-slate-700';
+      syncStoreUiWithAdminState();
+      showAdminSyncBanner();
+    }
+
+    function renderAdminBookings() {
+      const listEl = document.getElementById('admin2-booking-list');
+      listEl.innerHTML = '';
+      adminBookings.forEach((bk) => {
+        const isSelected = bk.id === selectedBookingId;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => {
+          selectedBookingId = bk.id;
+          renderAdminBookings();
+        };
+        const dietBadge =
+          bk.dietary === 'severe'
+            ? '<span class="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-extrabold text-rose-800">重度アレルギー</span>'
+            : bk.dietary === 'vegan'
+            ? '<span class="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">Vegan</span>'
+            : '<span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600">Standard</span>';
+        btn.className = `flex w-full items-center justify-between rounded-xl border p-2.5 text-left text-xs transition ${
+          isSelected ? 'border-matcha-700 bg-matcha-50/80 shadow-sm' : 'border-slate-200 bg-white hover:bg-slate-50'
+        }`;
+        btn.innerHTML = `
+          <div>
+            <div class="font-bold text-slate-900">${escapeHtml(bk.name)} (${escapeHtml(bk.guests)}名 · ${escapeHtml(bk.date)} ${escapeHtml(bk.time)})</div>
+            <div class="text-[11px] text-slate-500">${escapeHtml(bk.email)}</div>
+          </div>
+          ${dietBadge}
+        `;
+        listEl.appendChild(btn);
+      });
+
+      const currentBk = adminBookings.find((b) => b.id === selectedBookingId) || adminBookings[0];
+      const kitchenEl = document.getElementById('admin2-kitchen-line');
+      const severeBanner =
+        currentBk.dietary === 'severe'
+          ? '<div class="mb-1.5 inline-block rounded bg-rose-600 px-2 py-0.5 text-[10px] font-extrabold text-white">【要注意：重度アレルギーあり】調理器具の完全分離必須</div>'
+          : currentBk.dietary === 'vegan'
+          ? '<div class="mb-1.5 inline-block rounded bg-emerald-600 px-2 py-0.5 text-[10px] font-extrabold text-white">【ヴィーガン対応】動物性だし不使用</div>'
+          : '';
+      kitchenEl.innerHTML = `
+        ${severeBanner}
+        <div class="font-bold text-slate-900">予約日時：${escapeHtml(currentBk.date)} ${escapeHtml(currentBk.time)}（${escapeHtml(currentBk.guests)}名様）</div>
+        <div class="mt-0.5">お客様：${escapeHtml(currentBk.name)}</div>
+        <div class="mt-1 rounded bg-slate-100 p-2 text-[11px] text-slate-700">${currentBk.notesJp ? '要望（自動日本語整理）' : '要望（原文）'}：${escapeHtml(currentBk.notesJp || currentBk.notes)}</div>
+      `;
+
+      generateGuestReply(adminStoreState.slot1900Full && currentBk.time === '19:00' ? 'alt20' : 'confirm');
+    }
+
+    function generateGuestReply(mode) {
+      const currentBk = adminBookings.find((b) => b.id === selectedBookingId) || adminBookings[0];
+      const enEl = document.getElementById('admin2-guest-reply-en');
+      const jpEl = document.getElementById('admin2-guest-reply-jp');
+      const allergyNote =
+        currentBk.dietary === 'severe'
+          ? 'Our chef has also noted your severe allergy details and will prepare your course using dedicated allergen-safe utensils.'
+          : 'We have noted your dietary preferences carefully.';
+
+      if (mode === 'confirm') {
+        enEl.textContent = `Dear ${currentBk.name},\n\nThank you for booking with KOTO MATCHA & DINING! Your table for ${currentBk.guests} on ${currentBk.date} at ${currentBk.time} is confirmed.\n${allergyNote}\n\nWe look forward to welcoming you in Kyoto!`;
+        jpEl.textContent = `日本語訳：${currentBk.name}様、ご予約確定のお知らせです（${currentBk.date} ${currentBk.time}・${currentBk.guests}名様）。アレルギー／食事制限についても専用調理器具での対応をシェフへ伝達済みです。`;
+      } else {
+        enEl.textContent = `Dear ${currentBk.name},\n\nThank you for reaching out to KOTO MATCHA & DINING! Unfortunately, our ${currentBk.time} seating is fully booked, but we would be delighted to reserve a table for ${currentBk.guests} at 8:00 PM (20:00) on ${currentBk.date}.\n${allergyNote}\n\nPlease reply to confirm if 8:00 PM works for you!`;
+        jpEl.textContent = `日本語訳：${currentBk.name}様、${currentBk.time}は満席のため、同日20:00での振替ご案内メールです。アレルギー配慮についても問題なく対応可能な旨を記載しています。`;
+      }
+    }
+
+    function selectReviewSample(idx) {
+      currentReviewIndex = idx;
+      document.getElementById('admin2-review-quote').textContent = REVIEW_SAMPLES[idx].quote;
+      document.getElementById('rev-btn-1').className =
+        idx === 0 ? 'rounded-md bg-slate-900 px-2 py-1 text-[10px] font-bold text-white' : 'rounded-md bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-700';
+      document.getElementById('rev-btn-2').className =
+        idx === 1 ? 'rounded-md bg-slate-900 px-2 py-1 text-[10px] font-bold text-white' : 'rounded-md bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-700';
+      document.getElementById('admin2-review-output').classList.add('hidden');
+    }
+
+    function generateReviewReply() {
+      const sample = REVIEW_SAMPLES[currentReviewIndex];
+      const tone = document.getElementById('admin2-review-tone').value;
+      document.getElementById('admin2-review-en').textContent = tone === 'warm' ? sample.warmEn : sample.apologyEn;
+      document.getElementById('admin2-review-jp').textContent = tone === 'warm' ? sample.warmJp : sample.apologyJp;
+      document.getElementById('admin2-review-output').classList.remove('hidden');
+    }
+
+    function copyTextById(id, btn) {
+      const txt = document.getElementById(id).textContent;
+      navigator.clipboard?.writeText(txt).then(() => {
+        const orig = btn.textContent;
+        btn.textContent = 'Copied!';
+        setTimeout(() => { btn.textContent = orig; }, 1400);
+      });
+    }
+
+    // AI Concierge Chat Logic (Live synced with Admin Sheet State!)
+    function renderAiChips() {
+      const container = document.getElementById('ai-chips-container');
+      container.innerHTML = '';
+      STORE_DICT[storeLang].chips.forEach((chip) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'rounded-full border border-matcha-700/30 bg-white px-2.5 py-1 text-[11px] font-semibold text-matcha-800 shadow-sm transition hover:bg-matcha-700 hover:text-white';
+        btn.textContent = chip.text;
+        btn.onclick = () => sendUserChat(chip.text);
+        container.appendChild(btn);
+      });
+    }
+
+    function resetAiWelcome() {
+      const box = document.getElementById('ai-chat-messages');
+      box.innerHTML = '';
+      appendBotMessage(STORE_DICT[storeLang].welcome, null);
+    }
+
+    function appendUserMessage(text) {
+      const box = document.getElementById('ai-chat-messages');
+      const wrap = document.createElement('div');
+      wrap.className = 'flex justify-end';
+      wrap.innerHTML = `<div class="max-w-[82%] rounded-2xl rounded-br-sm bg-matcha-700 px-3.5 py-2 text-xs leading-relaxed text-white shadow-sm">${escapeHtml(text)}</div>`;
+      box.appendChild(wrap);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function appendTypingIndicator() {
+      const box = document.getElementById('ai-chat-messages');
+      const wrap = document.createElement('div');
+      wrap.id = 'ai-typing-indicator';
+      wrap.className = 'flex justify-start';
+      wrap.innerHTML = `
+        <div class="flex items-center gap-1 rounded-2xl rounded-bl-sm border border-stone-200 bg-white px-3.5 py-2.5 shadow-sm">
+          <span class="typing-dot h-1.5 w-1.5 rounded-full bg-matcha-700"></span>
+          <span class="typing-dot h-1.5 w-1.5 rounded-full bg-matcha-700"></span>
+          <span class="typing-dot h-1.5 w-1.5 rounded-full bg-matcha-700"></span>
+        </div>
+      `;
+      box.appendChild(wrap);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function appendBotMessage(text, autofillSpec) {
+      const box = document.getElementById('ai-chat-messages');
+      const wrap = document.createElement('div');
+      wrap.className = 'flex justify-start';
+      const card = document.createElement('div');
+      card.className = 'max-w-[88%] rounded-2xl rounded-bl-sm border border-stone-200 bg-white px-3.5 py-2.5 text-xs leading-relaxed text-charcoal shadow-sm';
+      const p = document.createElement('p');
+      p.textContent = text;
+      card.appendChild(p);
+
+      if (autofillSpec) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'mt-2 inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white shadow-sm transition hover:bg-emerald-700';
+        btn.textContent =
+          autofillSpec.replyLang === 'jp'
+            ? `予約フォームに自動入力（${autofillSpec.time}・${autofillSpec.guests}名）`
+            : `Auto-fill Reservation Form (${autofillSpec.time}, ${autofillSpec.guests} guests)`;
+        btn.onclick = () => autoFillReservationForm(autofillSpec);
+        card.appendChild(btn);
+      }
+
+      wrap.appendChild(card);
+      box.appendChild(wrap);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function matchStoreIntent(query) {
+      const q = query.toLowerCase();
+      const hasJp = /[\u3040-\u30ff\u4e00-\u9faf]/.test(query);
+      const replyLang = hasJp ? 'jp' : (/[a-zA-Z]{3,}/.test(query) ? 'en' : storeLang);
+
+      // Parse guest count & time if user specifies e.g. "4 people at 8 PM"
+      const guestMatch = q.match(/(\d+)\s*(?:名|人|people|guests?)/i) || q.match(/for\s+(\d+)/i);
+      const guests = guestMatch ? Math.min(4, Math.max(1, parseInt(guestMatch[1], 10))) : 2;
+      let targetTime = '19:00';
+      if (/20時|8(?::00)?\s*pm|20:00/i.test(q)) targetTime = '20:00';
+      else if (/18時|6(?::00)?\s*pm|18:00/i.test(q)) targetTime = '18:00';
+
+      if (/(空|予約|19時|20時|名|人|席|table|book|avail|pm|tonight|today|reserve)/i.test(q)) {
+        if (adminStoreState.slot1900Full && targetTime === '19:00') {
+          return {
+            autofill: { time: '20:00', guests: String(guests), replyLang },
+            reply:
+              replyLang === 'jp'
+                ? `申し訳ございません、本日の19:00枠はただいま満席となっております。代わりに20:00でしたら${guests}名様のお席をご案内可能です。下のボタンから20:00でフォームへ反映できます。`
+                : `Apologies—our 7:00 PM seating is currently FULL in our live sheet. However, we have a table for ${guests} at 8:00 PM (20:00). Click below to auto-fill 20:00!`
+          };
+        }
+        return {
+          autofill: { time: targetTime, guests: String(guests), replyLang },
+          reply:
+            replyLang === 'jp'
+              ? `本日${targetTime}に${guests}名様のお席をご案内可能です！下のボタンを押すと予約フォームへ日時・人数を自動入力できます。`
+              : `Yes! We have a table available for ${guests} guest(s) at ${({ '18:00': '6:00 PM', '19:00': '7:00 PM', '20:00': '8:00 PM' })[targetTime]} today. Click below to auto-fill the reservation form instantly.`
+        };
+      }
+
+      if (/(抹茶|濃茶|和菓子|値段|価格|matcha|price|sold|menu|メニュー)/i.test(q)) {
+        const priceStr = `¥${adminStoreState.matchaPrice.toLocaleString()}`;
+        if (adminStoreState.matchaSoldOut) {
+          return {
+            autofill: null,
+            reply:
+              replyLang === 'jp'
+                ? `石臼挽き濃茶＆和菓子セット（${priceStr}）は本日完売となっておりますが、京野菜のヴィーガン懐石（¥5,500）や玉露ペアリング（¥6,800）はご案内可能です。`
+                : `Our Ceremonial Matcha Set (${priceStr}) is currently SOLD OUT today, but our Kyoto Vegan Kaiseki (¥5,500) and Evening Gyokuro Pairing (¥6,800) are available.`
+          };
+        }
+        return {
+          autofill: null,
+          reply:
+            replyLang === 'jp'
+              ? `石臼挽き濃茶セットは現在 ${priceStr}、ヴィーガン懐石御膳は ¥5,500、玉露ペアリングは ¥6,800 です。全品100%植物性で日英アレルゲン対応表をご用意しています。`
+              : `Our Stone-Milled Matcha Set is currently ${priceStr}, Kyoto Vegan Kaiseki is ¥5,500, and Gyokuro Pairing is ¥6,800. All courses are 100% plant-based with a bilingual allergen chart.`
+        };
+      }
+
+      if (/(ヴィーガン|グルテン|アレルギー|vegan|gluten|allerg|nut)/i.test(q)) {
+        return {
+          autofill: null,
+          reply:
+            replyLang === 'jp'
+              ? 'はい、当店の御膳・抹茶スイーツはすべて動物性だし不使用の100%ヴィーガン対応です。重度アレルギーの場合は専用調理器具で対応いたしますので、予約フォームの区分よりお知らせください。'
+              : 'Yes! All courses are 100% plant-based (zero fish/bonito dashi). For severe allergies, our kitchen uses dedicated utensils—just select the Severe Allergy option in the reservation form.'
+        };
+      }
+
+      if (/(駅|アクセス|場所|行き方|時間|定休|station|where|access|address|direction|hours|open)/i.test(q)) {
+        return {
+          autofill: null,
+          reply:
+            replyLang === 'jp'
+              ? '京阪「祇園四条駅」7番出口から東へ徒歩4分（京都市東山区〇〇町12-3）です。営業時間は11:00〜21:30（水曜定休）となっております。'
+              : 'We are a 4-minute walk east from Keihan Gion-Shijo Station (Exit 7) at 12-3 Higashiyama, Kyoto. Open 11:00 AM–9:30 PM (Closed Wednesdays).'
+        };
+      }
+
+      return {
+        autofill: null,
+        reply:
+          replyLang === 'jp'
+            ? 'ご質問ありがとうございます！お席の空席確認（例：今日19時に2名）、抹茶セットの在庫/価格、ヴィーガン・アレルギー対応、アクセスについて即答できます。'
+            : 'Thank you for asking! I can check live table availability (e.g., 7:00 PM for 2), matcha pricing/stock, vegan & allergen care, or directions.'
+      };
+    }
+
+    function sendUserChat(text) {
+      if (!text.trim()) return;
+      appendUserMessage(text);
+      appendTypingIndicator();
+      const result = matchStoreIntent(text);
+      setTimeout(() => {
+        const indicator = document.getElementById('ai-typing-indicator');
+        if (indicator) indicator.remove();
+        appendBotMessage(result.reply, result.autofill);
+      }, 500);
+    }
+
+    function submitAiChat(event) {
+      event.preventDefault();
+      const input = document.getElementById('ai-chat-input');
+      const val = input.value.trim();
+      if (!val) return;
+      input.value = '';
+      sendUserChat(val);
+    }
+
+    function autoFillReservationForm(spec) {
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('res-date').value = today;
+      document.getElementById('res-time').value = spec.time || '19:00';
+      document.getElementById('res-guests').value = spec.guests || '2';
+      document.getElementById('res-notes').value =
+        storeLang === 'jp'
+          ? `AIコンシェルジュ確認済（${spec.time}・${spec.guests}名）`
+          : `Pre-checked via AI Concierge (${spec.time}, ${spec.guests} guests)`;
+
+      const box = document.getElementById('store-reserve-box');
+      const toast = document.getElementById('store-res-toast');
+      toast.classList.remove('hidden');
+      box.classList.remove('animate-form-flash');
+      void box.offsetWidth;
+      box.classList.add('animate-form-flash');
+      box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function submitStoreReservation(event) {
+      event.preventDefault();
+      const date = document.getElementById('res-date').value;
+      const time = document.getElementById('res-time').value;
+      const guests = document.getElementById('res-guests').value;
+      const name = document.getElementById('res-name').value;
+      const email = document.getElementById('res-email').value;
+      const dietary = document.getElementById('res-dietary').value;
+      const notes = document.getElementById('res-notes').value || (storeLang === 'jp' ? '特になし' : 'None');
+
+      const newId = `bk-${Date.now()}`;
+      adminBookings.unshift({ id: newId, name, email, date, time, guests, dietary, notes });
+      selectedBookingId = newId;
+
+      const dietTag =
+        dietary === 'severe'
+          ? '<span class="rounded bg-rose-600 px-2 py-0.5 text-[10px] font-extrabold text-white">【要注意：重度アレルギー】専用器具対応</span>'
+          : dietary === 'vegan'
+          ? '<span class="rounded bg-emerald-600 px-2 py-0.5 text-[10px] font-extrabold text-white">【ヴィーガン対応】動物性だし不使用</span>'
+          : '<span class="rounded bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-700">通常コース</span>';
+
+      document.getElementById('modal-card-body').innerHTML = `
+        <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+          <span class="font-extrabold text-slate-900">KOTO MATCHA &amp; DINING</span>
+          ${dietTag}
+        </div>
+        <div class="space-y-1">
+          <div><strong>${storeLang === 'jp' ? '予約日時：' : 'Date/Time: '}</strong>${escapeHtml(date)} ${escapeHtml(time)} (${escapeHtml(guests)}${storeLang === 'jp' ? '名' : ' guests'})</div>
+          <div><strong>${storeLang === 'jp' ? 'お客様：' : 'Guest: '}</strong>${escapeHtml(name)} (${escapeHtml(email)})</div>
+          <div><strong>${storeLang === 'jp' ? '要望：' : 'Notes: '}</strong>${escapeHtml(notes)}</div>
+        </div>
+        <div class="rounded bg-emerald-50 p-2 text-[11px] font-bold text-emerald-800">
+          ${storeLang === 'jp' ? '✓ 店主管理シートへ追加＆厨房LINEへ通知済み' : '✓ Added to Owner Sheet & Kitchen LINE notified'}
+        </div>
+      `;
+
+      const dialog = document.getElementById('store-notify-modal');
+      dialog.showModal();
+    }
+
+    function openAdminFromModal() {
+      const dialog = document.getElementById('store-notify-modal');
+      dialog.close();
+      switchDemo2View('admin');
+      document.getElementById('demo-inbound').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // ==============================
+    // 4. GLOBAL LANG SWITCHER (FULL SYNC)
+    // ==============================
+    function applyGlobalLang(lang) {
+      globalLang = lang;
+      document.documentElement.lang = lang === 'jp' ? 'ja' : 'en';
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        const key = el.getAttribute('data-i18n');
+        if (I18N[lang][key]) {
+          el.innerHTML = I18N[lang][key];
+        }
+      });
+
+      const jpBadge = document.getElementById('global-lang-jp');
+      const enBadge = document.getElementById('global-lang-en');
+      if (lang === 'jp') {
+        jpBadge.className = 'text-blue-600';
+        enBadge.className = 'text-slate-400';
+        document.getElementById('pricing-jp').classList.remove('hidden');
+        document.getElementById('pricing-jp').classList.add('grid');
+        document.getElementById('pricing-en').classList.add('hidden');
+        document.getElementById('pricing-en').classList.remove('grid');
+
+        ledgerRows = JSON.parse(JSON.stringify(INITIAL_ROWS_JP));
+        document.getElementById('cfg-assignee').value = '佐藤（施工管理）';
+        document.getElementById('demo1-kpi-value').textContent = '約385万円';
+        document.getElementById('demo1-kpi-overdue').textContent = '0件';
+        document.getElementById('demo1-kpi-spend').textContent = '約¥180';
+        loadDemo1Preset('jp');
+      } else {
+        jpBadge.className = 'text-slate-400';
+        enBadge.className = 'text-blue-600';
+        document.getElementById('pricing-jp').classList.add('hidden');
+        document.getElementById('pricing-jp').classList.remove('grid');
+        document.getElementById('pricing-en').classList.remove('hidden');
+        document.getElementById('pricing-en').classList.add('grid');
+
+        ledgerRows = JSON.parse(JSON.stringify(INITIAL_ROWS_EN));
+        document.getElementById('cfg-assignee').value = 'Kenji (Ops Lead)';
+        document.getElementById('demo1-kpi-value').textContent = '$18.4k';
+        document.getElementById('demo1-kpi-overdue').textContent = '0';
+        document.getElementById('demo1-kpi-spend').textContent = '$1.84 / $10 Cap';
+        loadDemo1Preset('en');
+      }
+
+      updateDemo1TableHeadersForCss();
+      renderSheetTable();
+
+      if (!storeLangOverridden) {
+        applyStoreLang(lang);
+      }
+    }
+
+    function toggleGlobalLang() {
+      applyGlobalLang(globalLang === 'jp' ? 'en' : 'jp');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // ==============================
+    // 5. INITIALIZATION & DIALOG FALLBACK
+    // ==============================
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('res-date').value = new Date().toISOString().split('T')[0];
+      applyGlobalLang('jp');
+      applyStoreLang('jp');
+      selectReviewSample(0);
+      renderAdminBookings();
+
+      // Modern Web Guidance: Safari light-dismiss fallback for <dialog closedby="any">
+      if (!('closedBy' in HTMLDialogElement.prototype)) {
+        const outside = (e, dialog) => {
+          const r = dialog.getBoundingClientRect();
+          return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+        };
+        for (const dialog of document.querySelectorAll('dialog[closedby="any"]')) {
+          let pressedOutside = false;
+          dialog.addEventListener('pointerdown', (e) => {
+            pressedOutside = outside(e, dialog);
+          });
+          dialog.addEventListener('pointerup', (e) => {
+            if (pressedOutside && outside(e, dialog)) dialog.close();
+          });
+        }
+      }
+    });
+  </script>
+</body>
+</html>
